@@ -1,18 +1,18 @@
-//2026/12/15  03:05
+//2026/12/15  03:12
 /*
-@Name：来创每日签到与视频分享任务
+@Name：莱充每日签到与视频分享任务
 @Author：TG@ZenMoFiShi
 [rewrite_local]
 ^https:\/\/saas\.laichon\.com\/api\/app\/.* url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/LaiChong.js
 
 [task_local]
-45 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/LaiChong.js, tag=来创签到视频与分享, require-devices=18784FD7C73A, enabled=true
+45 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/LaiChong.js, tag=莱充签到视频与分享, require-devices=18784FD7C73A, enabled=true
 
 [MITM]
 hostname = saas.laichon.com
 
 */
-const LC_NAME = "来创";
+const LC_NAME = "莱充";
 const LC_STORE = "laichon_qx_auth_v1";
 const LC_HOST = "https://saas.laichon.com/api/app";
 const LC_UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 27_2_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 MicroMessenger/8.0.81(0x1800512c) NetType/WIFI Language/zh_CN";
@@ -161,7 +161,7 @@ async function lcFinishTask(auth, task, isVideo) {
 async function lcRun() {
     const auth = lcLoad();
     if (!auth.authorization || !auth.openid) {
-        lcNotify("尚未获取 CK", "请打开来创小程序，进入积分任务页面");
+        lcNotify("尚未获取 CK", "请打开莱充小程序，进入积分任务页面");
         return;
     }
     const lines = [];
@@ -170,7 +170,7 @@ async function lcRun() {
     try {
         beforePoints = lcPoints(await lcApi(auth, "/task/pointsInfo", {}));
     } catch (e) {
-        if (lcMaybeExpired(e)) { lcNotify("CK 已失效", "请重新打开来创小程序积分页"); return; }
+        if (lcMaybeExpired(e)) { lcNotify("CK 已失效", "请重新打开莱充小程序积分页"); return; }
         throw e;
     }
 
@@ -196,7 +196,7 @@ async function lcRun() {
             lines.push("签到：未找到签到任务");
         }
     } catch (e) {
-        if (lcMaybeExpired(e)) { lcNotify("CK 已失效", "请重新打开来创小程序积分页"); return; }
+        if (lcMaybeExpired(e)) { lcNotify("CK 已失效", "请重新打开莱充小程序积分页"); return; }
         lines.push("签到：" + lcError(e));
         hasError = true;
     }
@@ -274,7 +274,7 @@ if (lcIsRequest) {
                 lcNotify("CK 已保存", "授权信息已更新，每日任务将自动执行");
             }
         }
-    } catch (e) { console.log("[来创] CK 保存失败：" + lcError(e)); }
+    } catch (e) { console.log("[莱充] CK 保存失败：" + lcError(e)); }
     $done({});
 } else {
     lcRun().catch(e => lcNotify("任务异常", lcError(e))).then(() => $done(), () => $done());
