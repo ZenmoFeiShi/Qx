@@ -1,7 +1,7 @@
 //2025/07/04  14:17
 /*
 @Name：随乐游公众号
-@Author：怎么肥事号
+@Author：TG@ZenMoFiShi
 [rewrite_local]
 ^https:\/\/m\.suileyoo\.com\/api\/user\/profile url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/SLY.js
 
