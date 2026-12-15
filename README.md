@@ -1,105 +1,156 @@
+<div align="center">
+
 # ZenmoFeiShi / Qx
 
-Quantumult X 脚本与重写规则合集，覆盖签到、净化、解锁等实用场景。
+**Quantumult X 脚本与重写规则合集**
+
+签到打卡 · 去广告净化 · 会员解锁 · 视频增强
 
 [![Stars](https://img.shields.io/github/stars/ZenmoFeiShi/Qx?style=flat-square)](https://github.com/ZenmoFeiShi/Qx/stargazers)
 [![Forks](https://img.shields.io/github/forks/ZenmoFeiShi/Qx?style=flat-square)](https://github.com/ZenmoFeiShi/Qx/network/members)
-[![License](https://img.shields.io/badge/license-Personal%20Use-lightgrey?style=flat-square)](#disclaimer)
+[![Last Commit](https://img.shields.io/github/last-commit/ZenmoFeiShi/Qx?style=flat-square&label=last%20commit)](https://github.com/ZenmoFeiShi/Qx/commits/main)
+[![License](https://img.shields.io/badge/license-Personal%20Use-lightgrey?style=flat-square)](#说明)
+
+[使用方式](#使用方式) · [脚本目录](#脚本目录) · [近期更新](#近期更新) · [常见问题](#常见问题)
+
+</div>
+
+---
+
+## 简介
+
+这里收录了一套自用的 Quantumult X 脚本与重写规则，覆盖每日签到、App 去广告与页面净化、会员功能解锁以及 YouTube 增强等场景。
+
+规则以实际使用为目标持续维护。脚本文件头部通常自带 `[rewrite_local]`、`[task_local]`、`[mitm]` 说明，既可以直接复制使用，也可以作为远程资源引入。
 
 ## 使用方式
 
-1. 打开 Quantumult X → 资源解析器 / 配置文件
-2. 添加对应 `raw.githubusercontent.com` 链接，或直接导入 `.snippet` 规则
-3. 开启 MITM 并按脚本注释完成一次手动操作以获取凭证（如有）
+1. **安装证书**：Quantumult X → 配置 → 证书，安装并信任 MitM 证书。
+2. **开启重写与 MitM**：确认重写总开关与 MitM 均已开启。
+3. **导入规则**：`.snippet` 文件可添加到「配置 → 重写 → 引用」，或将其中的规则粘贴到配置文件对应段落。
+4. **首次授权**：签到类脚本先按文件注释打开一次对应的 App 或小程序，捕获 Cookie / Token 后即可交由定时任务自动运行。
 
-脚本头部通常包含：
+远程引用示例：
 
-```text
-[rewrite_local]
+```ini
+[rewrite_remote]
+https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾讯视频净化, enabled=true
+
 [task_local]
-[mitm]
+40 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/NIO.js, tag=蔚来签到与惊喜商城, enabled=true
 ```
+
+> 部分脚本依赖抓取登录态，首次使用请先完成一次手动访问；App 升级后接口可能变化，失效时以最新抓包结果为准。
 
 ## 脚本目录
 
-### 签到 / 自动化
+### 签到与自动化
 
-| 脚本 | 说明 |
-|---|---|
-| `CalShot.js` | CalShot 每日打卡 |
-| `hongze.js` | 洪泽论坛每日签到（多账号） |
-| `mixc_signin.js` | 一点万象 App 自动签到 |
-| `Nodeseek_NsCheckin.js` | NS 论坛签到 |
-| `PingMe.js` | PingMe 签到 + 视频奖励 |
-| `WeTalk.js` | WeTalk 签到 + 视频奖励 |
-| `QQMusic.js` | QQ 音乐绿钻成长值签到 |
-| `LKXDYF.js` | 老百姓大药房小程序 |
-| `SLY.js` | 随乐游公众号 |
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| CalShot | [CalShot.js](CalShot.js) | CalShot 每日自动打卡 |
+| 洪泽论坛 | [hongze.js](hongze.js) | 每日签到，支持多账号 |
+| NodeSeek | [Nodeseek_NsCheckin.js](Nodeseek_NsCheckin.js) | NS 论坛每日签到 |
+| 一点万象 | [mixc_signin.js](mixc_signin.js) | App 自动签到 |
+| PingMe | [PingMe.js](PingMe.js) | 自动签到 + 视频奖励领取 |
+| WeTalk | [WeTalk.js](WeTalk.js) | WeTalk 30.6.3 自动签到 + 视频奖励 |
+| QQ 音乐 | [QQMusic.js](QQMusic.js) | 绿钻成长值每日签到，自动刷新 Cookie |
+| 老百姓大药房 | [LKXDYF.js](LKXDYF.js) | 小程序每日签到 |
+| 随乐游 | [SLY.js](SLY.js) | 公众号每日签到 |
+| 莱充 | [LaiChong.js](LaiChong.js) | 小程序签到 + 视频任务 + 分享任务，自动获取与刷新登录态 |
+| 锅圈食汇 | [GQSH.js](GQSH.js) | 每日签到与积分任务，加密接口自动处理 |
+| 蔚来 | [NIO.js](NIO.js) | 签到 + 惊喜商城浏览任务 |
+| 皖小能 / 芜湖充换电 | [wxnwhchd.js](wxnwhchd.js) | 双小程序自动签到，自动获取与刷新 CK |
+| B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
-### 净化 / 去广告
+### 去广告与页面净化
 
-| 脚本 | 说明 |
-|---|---|
-| [xhey-ad-clean.snippet](xhey-ad-clean.snippet) / [xhey-ad-clean.js](xhey-ad-clean.js) | 今日水印相机（XCamera）3.0.480：开屏、插屏、信息流广告链路拦截；仅静态检查，未做真机验证；作者 TG@ZenMoFiShi |
-| [MTAppAdClean.snippet](MTAppAdClean.snippet) / [MTAppAdClean.js](MTAppAdClean.js) / [MTAppAdCleanMine.js](MTAppAdCleanMine.js) | 美团 App 12.67.403：隐藏底栏「视频/小团」、清空购物车推荐流与顶部横幅、去开屏图（真机验证）；「我的」页服务入口精简（仅静态检查）；作者 TG@ZenMoFiShi |
-| `bili_view_ad.js` / `bili_view_ad_rewrite.snippet` | B 站 gRPC 数据包净化 |
-| `WB.snippet` | 微博净化 |
-| `Soul.snippet` | Soul 净化 |
-| `Keep.snippet` | Keep 净化 |
-| `Smzdm.snippet` | 什么值得买净化 |
-| `HP.snippet` | 虎扑净化 |
-| `KuAn.snippet` | 酷安全面净化 |
-| `TB.snippet` | 贴吧净化 |
-| `TH.snippet` | 途虎养车净化 |
-| `SF.snippet` | 顺丰 App 净化 |
-| `Pinduoduo.snippet` | 拼多多页面布局净化 |
-| `Didichuxing.snippet` | 滴滴出行 |
-| `T3.snippet` | T3 出行 |
-| `Cwkj.snippet` | 畅玩空间 |
-| `hlwxx_remove_ads.js` / `hlwxx_remove_ads.snippet` | 黑料不打烊净化 |
-| `TilingSales_ad_remove.snippet` | 瓜子影视净化 |
-| `TilingSales_getNav.js` | 瓜子影视导航净化 |
-| `WxPureDominion.snippet` | 微信相关净化 |
-| `Youtube.snippet` / `youtube.response.js` | YouTube 去广告 / 隐藏 Shorts |
-| `Yt-zh.snippet` / `yt-zh-sub.js` / `yt-sub-clean.js` | YouTube 强制简体中文字幕 |
+#### 视频与媒体
 
-### 解锁 / 会员相关
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| 腾讯视频 | [TxvideoAD.snippet](TxvideoAD.snippet) · [Txvideoad.js](Txvideoad.js) | 去除开屏、播放前贴片、暂停广告、多余底栏入口与「我的」页广告、美化我的页面 |
+| 腾讯体育 | [txsports-ad-clean.snippet](txsports-ad-clean.snippet) · [txsports-ad-clean.js](txsports-ad-clean.js) | 去除开屏、底栏会员入口、搜索热词，优化首页与我的页 |
+| 哔哩哔哩 | [bili_view_ad_rewrite.snippet](bili_view_ad_rewrite.snippet) · [bili_view_ad.js](bili_view_ad.js) | gRPC 数据包净化：推荐、搜索、热门、关注页广告与会员推广 |
+| YouTube | [Youtube.snippet](Youtube.snippet) · [youtube.response.js](youtube.response.js) | 去广告、隐藏 Shorts 与播放页内嵌推荐卡 |
+| YouTube 字幕 | [Yt-zh.snippet](Yt-zh.snippet) · [yt-zh-sub.js](yt-zh-sub.js) · [yt-sub-clean.js](yt-sub-clean.js) | 强制使用简体中文字幕 |
+| 瓜子影视 | [TilingSales_ad_remove.snippet](TilingSales_ad_remove.snippet) · [TilingSales_getNav.js](TilingSales_getNav.js) | 开屏、弹窗、横幅、播放前广告净化，导航与播放接口处理 |
+| 黑料不打烊 | [hlwxx_remove_ads.snippet](hlwxx_remove_ads.snippet) · [hlwxx_remove_ads.js](hlwxx_remove_ads.js) | 网页与播放器广告净化 |
 
-| 脚本 | 说明 |
-|---|---|
-| `BPZJ.js` | 表盘专辑解锁会员 |
-| `MTB.js` | 磨题帮解锁会员 |
-| `mgtv_vip.js` / `mgtv_vip.snippet` | 芒果 TV 解锁会员 |
-| `migu_vip.js` / `migu_vip_share.snippet` | 咪咕视频解锁会员 |
-| `gyrfalcon_unlock.js` | GyrfalconVPN 解锁 VIP 节点 |
-| `xzimu-unlock.js` / `xzimu-unlock.snippet` | X 字幕无限翻译次数 |
-| `xTerm256.snippet` | xTerm256 调试解锁会员 |
-| `MeiTuanNoAd.js` | 美团相关处理 |
+#### 购物与生活
 
-### Task 任务
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| 美团 App 12.67.403 | [MT.snippet](MT.snippet) · [MT.js](MT.js) | 隐藏底栏「视频 / 小团」，净化购物车推荐流与横幅、开屏图与搜索热词 |
+| 拼多多 8.29.0 | [Pinduoduo.snippet](Pinduoduo.snippet) · [Pinduoduo.js](Pinduoduo.js) | 底栏精简为首页 / 聊天 / 我的，净化弹窗与推荐 |
+| 今日水印相机 | [xhey-ad-clean.snippet](xhey-ad-clean.snippet) · [xhey-ad-clean.js](xhey-ad-clean.js) | 3.0.186 广告开关关闭 + TopOn / 百度 / 快手等广告请求拦截 |
+| 什么值得买 | [Smzdm.snippet](Smzdm.snippet) | 广告拦截、开屏 loading、好价列表横幅与挂件净化 |
+| 顺丰 | [SF.snippet](SF.snippet) | 视频标签、积分商城推荐、信息流广告与推荐净化 |
+| 途虎养车 | [TH.snippet](TH.snippet) | 营销弹窗、横幅、超级会员、推荐与搜索热词净化 |
+| 哈啰 | [helloobike.snippet](helloobike.snippet) · [easybike-ad.js](easybike-ad.js) | 净化弹窗、首页推荐、借钱入口、会员横条，精简我的页与车主接单列表推广 |
+| 滴滴出行 | [Didichuxing.snippet](Didichuxing.snippet) | 广告与运营域名、接口拦截 |
+| T3 出行 | [T3.snippet](T3.snippet) | 广告弹窗、推送、负一屏、活动与资源位净化 |
+| Keep | [Keep.snippet](Keep.snippet) | 广告、未读消息、搜索热词净化 |
+| 微信小程序合集 | [WxPureDominion.snippet](WxPureDominion.snippet) · [MeiTuanNoAd.js](MeiTuanNoAd.js) | 小桔充电、云快充、美团小程序等页面净化 |
 
-| 脚本 | 说明 |
-|---|---|
-| `TaskHotBiliVideo.js` | B 站星榜全网热播 |
+#### 社交与社区
+
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| 微博 | [WB.snippet](WB.snippet) | 开屏、信息流、热搜等净化 |
+| 贴吧 | [TB.snippet](TB.snippet) | 广告分流、聊天订阅、搜索发现与直播 Feed 净化 |
+| 虎扑 | [HP.snippet](HP.snippet) | 图库、红点、热搜标签与排行榜净化 |
+| Soul | [Soul.snippet](Soul.snippet) | 广告、开屏与聊天菜单、礼物列表净化 |
+| 酷安 | [KuAn.snippet](KuAn.snippet) | 首页、搜索、话题、我的页卡片净化与资料展示增强 |
+
+### 会员与功能解锁
+
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| 表盘专辑 | [BPZJ.js](BPZJ.js) | iTunes 收据解锁会员，打开重写后进软件恢复购买 |
+| 磨题帮 | [MTB.js](MTB.js) | 解锁会员，退出登录后重新登录生效 |
+| 芒果 TV | [mgtv_vip.snippet](mgtv_vip.snippet) · [mgtv_vip.js](mgtv_vip.js) | 解锁会员 |
+| 咪咕视频 | [migu_vip_share.snippet](migu_vip_share.snippet) · [migu_vip.js](migu_vip.js) | 解锁会员 |
+| GyrfalconVPN | [gyrfalcon_unlock.js](gyrfalcon_unlock.js) | 解锁全部 VIP 节点 |
+| X 字幕 | [xzimu-unlock.snippet](xzimu-unlock.snippet) · [xzimu-unlock.js](xzimu-unlock.js) | 无限翻译次数 |
+| 畅玩空间 | [Cwkj.snippet](Cwkj.snippet) | 修改等级 / VIP 展示 |
+| xTerm256 | [xTerm256.snippet](xTerm256.snippet) | 调试解锁会员，打开重写后恢复购买 |
+
+## 近期更新
+
+- `2026-12-15` 新增 [wxnwhchd.js](wxnwhchd.js)，皖小能 / 芜湖充换电自动签到，支持自动获取与刷新 CK
+- `2026-12-15` 新增 [LaiChong.js](LaiChong.js)，莱充签到 + 视频 + 分享任务
+- `2026-12-14` 新增 [NIO.js](NIO.js)，蔚来签到与惊喜商城
+- `2026-12-13` 新增 [GQSH.js](GQSH.js)，锅圈食汇签到与积分任务
 
 ## 订阅示例
 
-```text
-https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/<脚本文件名>
-```
-
-例如：
+将 `<文件名>` 替换为上表中的实际文件名：
 
 ```text
 https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/CalShot.js
-https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/Soul.snippet
+https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet
 ```
+
+## 常见问题
+
+**规则不生效？**  
+检查 Quantumult X 的 MitM 证书、重写开关以及对应主机名是否已启用；部分 App 使用私有通道或 HTTPDNS，需要配合对应的域名拦截规则。
+
+**签到提示未获取到登录态？**  
+首次使用时先关闭再打开对应的 App 或小程序，进入脚本注释指定的页面触发请求即可捕获；成功后凭证保存在本机，之后可关闭抓包。
+
+**更新 App 后脚本失效？**  
+App 接口或字段变更可能导致规则失效，以仓库最新版本为准，必要时重新抓包更新。
+
+**会上传账号信息吗？**  
+脚本仅在本机 Quantumult X 内运行，登录态保存在本地持久化存储中，不会发送给脚本作者。
 
 ## 说明
 
-- 仅供学习与自用，请勿用于商业或传播破解用途
+- 仅供学习与自用，请勿用于商业用途或传播
 - 接口变更可能导致脚本失效，失效时以最新抓包结果为准
-- 使用前请确认 QX 已正确配置 MITM、重写与任务
+- 使用前请确认 Quantumult X 已正确配置 MitM、重写与任务
 
 ## 相关仓库
 
