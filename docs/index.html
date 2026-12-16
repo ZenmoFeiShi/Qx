@@ -16,6 +16,7 @@
   --accent:#2563eb; --accent2:#4f46e5; --chip:rgba(37,99,235,.08); --chip-ink:#1d4ed8;
   --shadow:0 1px 2px rgba(16,24,40,.04),0 8px 24px rgba(16,24,40,.06);
   --ok:#0f9d58; --warn:#b45309; --code-bg:#f1f4f9;
+  --bg-top:#f8faff; --bg-bot:#edf2fb;
 }
 @media (prefers-color-scheme: dark){
   :root{
@@ -23,17 +24,78 @@
     --accent:#6ea8ff; --accent2:#9a8cff; --chip:rgba(110,168,255,.14); --chip-ink:#9cc3ff;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 12px 32px rgba(0,0,0,.35);
     --code-bg:#0b1220;
+    --bg-top:#070b14; --bg-bot:#0a1020;
   }
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
 body{
-  margin:0;background:var(--bg);color:var(--ink);
+  margin:0;background:transparent;color:var(--ink);
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Hiragino Sans GB","Helvetica Neue",Arial,sans-serif;
   font-size:15px;line-height:1.5;
 }
 a{color:inherit}
 .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+
+/* animated background */
+.bg{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  background:
+    radial-gradient(1100px 720px at 84% -4%, rgba(77,107,254,.22), transparent 62%),
+    radial-gradient(900px 700px at 4% 102%, rgba(56,189,248,.16), transparent 62%),
+    linear-gradient(180deg,var(--bg-top),var(--bg-bot));
+}
+@media (prefers-color-scheme: dark){
+  .bg{background:
+    radial-gradient(1100px 720px at 84% -4%, rgba(77,107,254,.30), transparent 62%),
+    radial-gradient(900px 700px at 4% 102%, rgba(86,180,255,.14), transparent 62%),
+    linear-gradient(180deg,var(--bg-top),var(--bg-bot));}
+}
+.orb{position:absolute;border-radius:50%;will-change:transform;pointer-events:none}
+.orb.o1{width:54vmax;height:44vmax;right:-14vmax;top:-12vmax;background:radial-gradient(closest-side,rgba(77,107,254,.28),rgba(77,107,254,0) 72%);animation:drift1 26s ease-in-out infinite alternate}
+.orb.o2{width:48vmax;height:48vmax;left:-18vmax;bottom:-16vmax;background:radial-gradient(closest-side,rgba(56,189,248,.18),rgba(56,189,248,0) 72%);animation:drift2 32s ease-in-out infinite alternate}
+.orb.o3{width:38vmax;height:38vmax;left:30%;top:30%;background:radial-gradient(closest-side,rgba(139,92,246,.12),rgba(139,92,246,0) 70%);animation:drift3 38s ease-in-out infinite alternate}
+@media (prefers-color-scheme: dark){
+  .orb.o1{background:radial-gradient(closest-side,rgba(77,107,254,.36),rgba(77,107,254,0) 72%)}
+  .orb.o2{background:radial-gradient(closest-side,rgba(56,189,248,.17),rgba(56,189,248,0) 72%)}
+  .orb.o3{background:radial-gradient(closest-side,rgba(139,92,246,.18),rgba(139,92,246,0) 70%)}
+}
+@keyframes drift1{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-5vmax,4vmax,0) scale(1.12)}}
+@keyframes drift2{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(6vmax,-5vmax,0) scale(1.15)}}
+@keyframes drift3{from{transform:translate3d(-4vmax,3vmax,0) scale(.92)}to{transform:translate3d(4vmax,-4vmax,0) scale(1.1)}}
+
+.whale{position:absolute;height:auto;pointer-events:none;will-change:transform}
+.whale-main{width:min(1080px,138vw);right:-20vw;top:-2vh;opacity:.27;filter:blur(18px) saturate(120%);animation:swimA 26s ease-in-out infinite alternate}
+.whale-small{width:min(560px,72vw);left:-18vw;top:58vh;opacity:.15;filter:blur(14px) saturate(115%);animation:swimB 36s ease-in-out infinite alternate}
+@media (prefers-color-scheme: dark){
+  .whale-main{opacity:.34;filter:blur(20px) saturate(125%) brightness(1.12)}
+  .whale-small{opacity:.17;filter:blur(15px) saturate(115%) brightness(1.1)}
+}
+@keyframes swimA{
+  from{transform:translate3d(3.5vw,-1.5vh,0) rotate(2deg) scale(1)}
+  to{transform:translate3d(-4.5vw,2vh,0) rotate(-1.8deg) scale(1.04)}
+}
+@keyframes swimB{
+  from{transform:scaleX(-1) translate3d(-3vw,1.5vh,0) rotate(-1.5deg)}
+  to{transform:scaleX(-1) translate3d(3vw,-2vh,0) rotate(1.5deg)}
+}
+
+.bubbles i{position:absolute;bottom:-10vh;left:var(--x);width:var(--s);height:var(--s);border-radius:50%;
+  background:radial-gradient(circle at 34% 32%, rgba(255,255,255,.95), rgba(129,164,255,.42) 55%, rgba(77,107,254,0) 74%);
+  box-shadow:0 0 10px rgba(77,107,254,.20);opacity:0;animation:bubble var(--d) linear infinite;animation-delay:var(--dl);will-change:transform}
+@media (prefers-color-scheme: dark){
+  .bubbles i{background:radial-gradient(circle at 34% 32%, rgba(205,224,255,.75), rgba(110,150,255,.35) 55%, rgba(77,107,254,0) 74%);box-shadow:0 0 12px rgba(110,168,255,.25)}
+}
+@keyframes bubble{
+  0%{transform:translate3d(0,0,0) scale(.6);opacity:0}
+  8%{opacity:.55}
+  50%{transform:translate3d(var(--w),-60vh,0) scale(1)}
+  85%{opacity:.4}
+  100%{transform:translate3d(var(--w2),-118vh,0) scale(1.25);opacity:0}
+}
+@media (prefers-reduced-motion: reduce){
+  .whale,.orb,.bubbles i{animation:none!important}
+  .bubbles{display:none}
+}
 
 /* hero */
 header.hero{padding:34px 0 18px;text-align:center}
@@ -122,6 +184,34 @@ footer a{color:var(--accent);text-decoration:none}
 </style>
 </head>
 <body>
+<div class="bg" aria-hidden="true">
+  <div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div>
+  <svg class="whale whale-main" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="wgA" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3a57e0"/><stop offset=".55" stop-color="#4d6bfe"/><stop offset="1" stop-color="#7f6bff"/>
+    </linearGradient></defs>
+    <path fill="url(#wgA)" d="M96 268C86 240 112 188 190 152C290 108 430 88 560 96C630 101 678 116 704 140C706 120 712 96 726 80C738 66 752 72 756 90C762 118 776 138 800 158C820 175 836 190 850 200C878 168 920 136 968 116C990 107 1002 128 988 154C964 188 922 208 892 222C926 238 960 266 982 304C994 330 978 348 956 338C906 312 860 286 826 268C760 292 676 318 590 332C500 347 410 350 330 338C250 327 170 318 128 302C106 294 96 284 96 268Z"/>
+    <path fill="url(#wgA)" opacity=".82" d="M330 314C396 352 520 420 668 466C612 494 478 492 386 450C324 422 286 382 294 338C300 324 314 316 330 314Z"/>
+  </svg>
+  <svg class="whale whale-small" viewBox="0 0 1000 520" xmlns="http://www.w3.org/2000/svg">
+    <defs><linearGradient id="wgB" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3550d6"/><stop offset=".55" stop-color="#4d6bfe"/><stop offset="1" stop-color="#6f7bff"/>
+    </linearGradient></defs>
+    <path fill="url(#wgB)" d="M96 268C86 240 112 188 190 152C290 108 430 88 560 96C630 101 678 116 704 140C706 120 712 96 726 80C738 66 752 72 756 90C762 118 776 138 800 158C820 175 836 190 850 200C878 168 920 136 968 116C990 107 1002 128 988 154C964 188 922 208 892 222C926 238 960 266 982 304C994 330 978 348 956 338C906 312 860 286 826 268C760 292 676 318 590 332C500 347 410 350 330 338C250 327 170 318 128 302C106 294 96 284 96 268Z"/>
+    <path fill="url(#wgB)" opacity=".82" d="M330 314C396 352 520 420 668 466C612 494 478 492 386 450C324 422 286 382 294 338C300 324 314 316 330 314Z"/>
+  </svg>
+  <div class="bubbles">
+    <i style="--x:6%;--s:9px;--d:25s;--dl:-4s;--w:2vw;--w2:-1vw"></i>
+    <i style="--x:13%;--s:15px;--d:34s;--dl:-18s;--w:-2vw;--w2:1.5vw"></i>
+    <i style="--x:22%;--s:7px;--d:22s;--dl:-9s;--w:1.5vw;--w2:-2vw"></i>
+    <i style="--x:36%;--s:11px;--d:30s;--dl:-24s;--w:-1.5vw;--w2:2vw"></i>
+    <i style="--x:49%;--s:6px;--d:27s;--dl:-13s;--w:2.5vw;--w2:1vw"></i>
+    <i style="--x:61%;--s:13px;--d:36s;--dl:-30s;--w:-2.5vw;--w2:-1vw"></i>
+    <i style="--x:74%;--s:8px;--d:24s;--dl:-6s;--w:2vw;--w2:-1.5vw"></i>
+    <i style="--x:84%;--s:12px;--d:31s;--dl:-20s;--w:-2vw;--w2:2vw"></i>
+    <i style="--x:93%;--s:7px;--d:28s;--dl:-16s;--w:1vw;--w2:-2vw"></i>
+  </div>
+</div>
 <div class="wrap">
   <header class="hero">
     <div class="brand"><span class="dot">QX</span>ZenmoFeiShi · Quantumult X</div>
