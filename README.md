@@ -64,6 +64,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 蔚来 | [NIO.js](NIO.js) | 签到 + 惊喜商城浏览任务 |
 | 皖小能 / 芜湖充换电 | [wxnwhchd.js](wxnwhchd.js) | 双小程序自动签到，自动获取与刷新 CK |
 | 星星充电 | [XXCD.js](XXCD.js) | 星积分每日签到、自动领取任务与奖励，自动获取与刷新 CK |
+| 芜优停车 | [wytc.js](wytc.js) | 芜优停车小程序每日签到与积分任务，自动获取与刷新 CK |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -120,6 +121,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-17` 新增 [wytc.js](wytc.js)，芜优停车签到与积分任务，自动获取与刷新 CK
 - `2026-12-16` 新增 [XXCD.js](XXCD.js)，星星充电签到与任务，自动获取与刷新 CK
 - `2026-12-16` 更新 [Youtube.snippet](Youtube.snippet) 与 yt-auto 三脚本，替换旧版 YouTube 去广告与字幕规则
 - `2026-12-15` 新增 [wxnwhchd.js](wxnwhchd.js)，皖小能 / 芜湖充换电自动签到，支持自动获取与刷新 CK
