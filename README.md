@@ -73,8 +73,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 腾讯视频 | [TxvideoAD.snippet](TxvideoAD.snippet) · [Txvideoad.js](Txvideoad.js) | 去除开屏、播放前贴片、暂停广告、多余底栏入口与「我的」页广告、美化我的页面 |
 | 腾讯体育 | [txsports-ad-clean.snippet](txsports-ad-clean.snippet) · [txsports-ad-clean.js](txsports-ad-clean.js) | 去除开屏、底栏会员入口、搜索热词，优化首页与我的页 |
 | 哔哩哔哩 | [bili_view_ad_rewrite.snippet](bili_view_ad_rewrite.snippet) · [bili_view_ad.js](bili_view_ad.js) | gRPC 数据包净化：推荐、搜索、热门、关注页广告与会员推广 |
-| YouTube | [Youtube.snippet](Youtube.snippet) · [youtube.response.js](youtube.response.js) | 去广告、隐藏 Shorts 与播放页内嵌推荐卡 |
-| YouTube 字幕 | [Yt-zh.snippet](Yt-zh.snippet) · [yt-zh-sub.js](yt-zh-sub.js) · [yt-sub-clean.js](yt-sub-clean.js) | 强制使用简体中文字幕 |
+| YouTube | [Youtube.snippet](Youtube.snippet) · [yt-auto-header.js](yt-auto-header.js) · [yt-auto-request.js](yt-auto-request.js) · [yt-auto-response.js](yt-auto-response.js) | 去广告、自动最高画质、Shorts 与首页推荐过滤、原生简体字幕与独立翻译 |
 | 瓜子影视 | [TilingSales_ad_remove.snippet](TilingSales_ad_remove.snippet) · [TilingSales_getNav.js](TilingSales_getNav.js) | 开屏、弹窗、横幅、播放前广告净化，导航与播放接口处理 |
 | 黑料不打烊 | [hlwxx_remove_ads.snippet](hlwxx_remove_ads.snippet) · [hlwxx_remove_ads.js](hlwxx_remove_ads.js) | 网页与播放器广告净化 |
 
@@ -120,6 +119,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 ## 近期更新
 
 - `2026-12-16` 新增 [XXCD.js](XXCD.js)，星星充电签到与任务，自动获取与刷新 CK
+- `2026-12-16` 更新 [Youtube.snippet](Youtube.snippet) 与 yt-auto 三脚本，替换旧版 YouTube 去广告与字幕规则
 - `2026-12-15` 新增 [wxnwhchd.js](wxnwhchd.js)，皖小能 / 芜湖充换电自动签到，支持自动获取与刷新 CK
 - `2026-12-15` 新增 [LaiChong.js](LaiChong.js)，莱充签到 + 视频 + 分享任务
 - `2026-12-14` 新增 [NIO.js](NIO.js)，蔚来签到与惊喜商城
