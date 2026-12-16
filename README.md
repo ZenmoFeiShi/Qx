@@ -56,7 +56,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 一点万象 | [mixc_signin.js](mixc_signin.js) | App 自动签到 |
 | PingMe | [PingMe.js](PingMe.js) | 自动签到 + 视频奖励领取 |
 | WeTalk | [WeTalk.js](WeTalk.js) | WeTalk 30.6.3 自动签到 + 视频奖励 |
-| QQ 音乐 | [QQMusic.js](QQMusic.js) | 绿钻成长值每日签到，自动刷新 Cookie |
+| QQ 音乐 | [qqmusic.js](qqmusic.js) | 每日签到、全部金币任务与视频领奖，自动获取与刷新 Cookie |
 | 老百姓大药房 | [LKXDYF.js](LKXDYF.js) | 小程序每日签到 |
 | 随乐游 | [SLY.js](SLY.js) | 公众号每日签到 |
 | 莱充 | [LaiChong.js](LaiChong.js) | 小程序签到 + 视频任务 + 分享任务，自动获取与刷新登录态 |
@@ -121,6 +121,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-17` 更新 [qqmusic.js](qqmusic.js)，QQ音乐签到与全部金币任务，自动获取与刷新 Cookie
 - `2026-12-17` 新增 [wytc.js](wytc.js)，芜优停车签到与积分任务，自动获取与刷新 CK
 - `2026-12-16` 新增 [XXCD.js](XXCD.js)，星星充电签到与任务，自动获取与刷新 CK
 - `2026-12-16` 更新 [Youtube.snippet](Youtube.snippet) 与 yt-auto 三脚本，替换旧版 YouTube 去广告与字幕规则
