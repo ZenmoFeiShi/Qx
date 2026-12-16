@@ -1,8 +1,8 @@
-#!name = QQ音乐 绿钻成长值签到
-#!author = 怎么肥事
-#!update = 2024-09-04
+#!name = QQ音乐 签到与全部金币任务
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-17
 
-^http:\/\/u6\.y\.qq\.com\/cgi-bin\/musicu\.fcg url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/QQMusic.js
-^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?_webcgikey=EveryDaySignLvzScore&_=\d+&sign=\w+ url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/QQMusic.js
+^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*_webcgikey=(?:GetSignInSummary|TaskActDataReport).* url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
+^https:\/\/tmead\.y\.qq\.com\/maproxy\/getInfo url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
 
-hostname = u6.y.qq.com
+hostname = u6.y.qq.com, tmead.y.qq.com
