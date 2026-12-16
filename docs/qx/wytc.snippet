@@ -1,0 +1,8 @@
+#!name = 芜优停车 签到与积分任务
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-17
+
+^https:\/\/parking\.whcsbc\.com\/app\/api\/objs\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wytc.js
+^https:\/\/parking\.whcsbc\.com\/app\/api\/objs\/.*(?:[Ll]ogin|thirdLogin).* url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wytc.js
+
+hostname = parking.whcsbc.com
