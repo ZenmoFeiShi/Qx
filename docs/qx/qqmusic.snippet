@@ -1,0 +1,8 @@
+#!name = QQ音乐 绿钻成长值签到
+#!author = 怎么肥事
+#!update = 2024-09-04
+
+^http:\/\/u6\.y\.qq\.com\/cgi-bin\/musicu\.fcg url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/QQMusic.js
+^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?_webcgikey=EveryDaySignLvzScore&_=\d+&sign=\w+ url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/QQMusic.js
+
+hostname = u6.y.qq.com
