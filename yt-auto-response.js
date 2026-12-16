@@ -968,8 +968,8 @@ SOFTWARE.
   const YT_CAPTION_AI_STATUS_KEY = "YouTubeCaptionAIStatus";
   const YT_STAY_SYS = "Translate the original field of each texts item into Simplified Chinese. Return only a JSON object with texts items containing the unchanged string id and a translation field. Omit the original field from your output.";
   const YT_STAY_DEFAULT_PROVIDERS = [
-    { id: "baidu", api: "https://baidu-translate.maganmagfeca98008.workers.dev/v1/chat/completions", key: "", model: "baidu-translate", batchSize: 35, maxChars: 2200 },
-    { id: "glm", api: "https://para-fw-subtitles.maganmagfeca98008.workers.dev/v1/chat/completions", key: "", model: "GLM-4-Flash-250414", batchSize: 10, maxChars: 1400 }
+    { id: "baidu", api: "https://baidu-translate.maganmagfeca98008.workers.dev/v1/chat/completions", key: "bdcf_d3UTGRm-Y5_IAkT7WDt2hIGBsdZDNEHqRJfxKwLT4P8", model: "baidu-translate", batchSize: 35, maxChars: 2200 },
+    { id: "glm", api: "https://para-fw-subtitles.maganmagfeca98008.workers.dev/v1/chat/completions", key: "fwpara_gasbglI3BxKx4Tt0Z5r2KPg3tWoFvo_PwtwXTxmjSyA", model: "GLM-4-Flash-250414", batchSize: 10, maxChars: 1400 }
   ];
   function ytCaptionAIError(code, fatal = false) {
     const error = new Error(code);
@@ -979,7 +979,7 @@ SOFTWARE.
   }
   function ytCaptionAIConfig() {
     const value = readConfig(YT_CAPTION_AI_CONFIG_KEY);
-    const providers = YT_STAY_DEFAULT_PROVIDERS.filter((p) => p.key).map((p) => ({ ...p }));
+    const providers = YT_STAY_DEFAULT_PROVIDERS.map((p) => ({ ...p }));
     if (value && typeof value === "object") {
       const customBase = typeof value.base === "string" ? value.base.trim().replace(/\/+$/, "") : "";
       const customKey = typeof value.key === "string" ? value.key.trim() : "";
@@ -991,10 +991,10 @@ SOFTWARE.
     }
     return {
       providers,
-      model: providers[0]?.model || "custom",
+      model: providers[0].model,
       concurrency: 4,
-      batchSize: providers[0]?.batchSize || 35,
-      maxChars: providers[0]?.maxChars || 2200
+      batchSize: providers[0].batchSize || 35,
+      maxChars: providers[0].maxChars || 2200
     };
   }
   function ytCaptionAIStatus(status) {
