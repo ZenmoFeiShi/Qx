@@ -1,6 +1,6 @@
 #!name = 滴滴出行
 #!author = 怎么肥事
-#!update = 2026-6-13
+#!update = 2026-12-17
 
 host, gwp.xiaojukeji.com, reject
 ip-cidr, 139.199.244.6/32, reject
@@ -24,10 +24,10 @@ ip-cidr, 116.85.3.25/32, reject
 ^https:\/\/ct\.xiaojukeji\.com\/agent\/v3\/feeds url reject-dict
 ^https:\/\/freight\.xiaojukeji\.com\/gateway url reject-dict
 ^https:\/\/daijia\.kuaidadi\.com:443\/gateway url reject-dict
-^https:\/\/res\.xiaojukeji\.com\/resapi\/activity\/mget url reject-dict
-^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast url reject-dict
-^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/slow url reject-dict
-^https:\/\/conf\.diditaxi\.com\.cn\/dynamic\/conf url reject-dict
+^https:\/\/res\.xiaojukeji\.com\/resapi\/activity\/mget url jsonjq-response-body 'if (type) == "object" then (if (.data | type) == "object" then .data = {} else . end) else . end'
+^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/fast url jsonjq-response-body 'if (type) == "object" then (if (.data | type) == "object" then (if (.data.order_cards | type) == "object" then .data.order_cards |= del(.marketing_card, .super_banner_card, .car_owner_widget_card, .widget_card) else . end) | (if (.data.disorder_cards | type) == "object" then .data.disorder_cards |= del(.communicate_card, .not_login_bottom_bar, .riding_code_card) else . end) | (if (.data.disorder_cards.car_icon.data | type) == "object" then .data.disorder_cards.car_icon.data |= del(.icon_info_new_agreement) else . end) else . end) else . end'
+^https:\/\/conf\.diditaxi\.com\.cn\/homepage\/v\d\/other\/slow url jsonjq-response-body 'if (type) == "object" then (if (.data | type) == "object" then (if (.data.order_cards | type) == "object" then .data.order_cards |= del(.new_loss_banner_card) else . end) else . end) else . end'
+^https:\/\/conf\.diditaxi\.com\.cn\/dynamic\/conf url jsonjq-response-body 'if (type) == "object" then (if (.data | type) == "object" then (.data |= del(.bottom_bar)) | (if (.data.dache_card_info | type) == "object" then .data.dache_card_info = {} else . end) else . end) else . end'
 ^https:\/\/api\.udache\.com\/gulfstream\/watson\/v1\/bubble\/getBubble url reject-dict
 ^https:\/\/res\.xiaojukeji\.com\/resapi\/activity\/getInsActivityV2 url reject-dict
 ^https:\/\/conf\.diditaxi\.com\.cn\/ota\/na\/yuantu\/infoList url reject-dict
