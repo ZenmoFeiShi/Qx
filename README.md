@@ -54,8 +54,8 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 洪泽论坛 | [hongze.js](hongze.js) | 每日签到，支持多账号 |
 | NodeSeek | [Nodeseek_NsCheckin.js](Nodeseek_NsCheckin.js) | NS 论坛每日签到 |
 | 一点万象 | [mixc_signin.js](mixc_signin.js) | App 自动签到 |
-| PingMe | [PingMe.js](PingMe.js) | 自动签到 + 视频奖励领取 |
-| WeTalk | [WeTalk.js](WeTalk.js) | WeTalk 30.6.3 自动签到 + 视频奖励 |
+| PingMe | [pingme.js](pingme.js) | 每日签到 + 5 次视频奖励，自动获取 CK |
+| WeTalk | [wetalk.js](wetalk.js) | 每日签到 + 5 次视频奖励，自动获取 CK |
 | QQ 音乐 | [qqmusic.js](qqmusic.js) | 每日签到、全部金币任务与视频领奖，自动获取与刷新 Cookie |
 | 老百姓大药房 | [LKXDYF.js](LKXDYF.js) | 小程序每日签到 |
 | 随乐游 | [SLY.js](SLY.js) | 公众号每日签到 |
@@ -121,6 +121,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-17` 更新 [wetalk.js](wetalk.js) 与 [pingme.js](pingme.js)，WeTalk / PingMe 每日签到与 5 次视频奖励，自动获取 CK
 - `2026-12-17` 更新 [qqmusic.js](qqmusic.js)，QQ音乐签到与全部金币任务，自动获取与刷新 Cookie
 - `2026-12-17` 新增 [wytc.js](wytc.js)，芜优停车签到与积分任务，自动获取与刷新 CK
 - `2026-12-16` 新增 [XXCD.js](XXCD.js)，星星充电签到与任务，自动获取与刷新 CK
