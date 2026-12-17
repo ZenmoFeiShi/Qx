@@ -121,6 +121,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-17` 修复 [Didichuxing.snippet](Didichuxing.snippet)，首页 fast/slow 改为字段级净化，修复滴滴搜索页报错
 - `2026-12-17` 更新 [wetalk.js](wetalk.js) 与 [pingme.js](pingme.js)，WeTalk / PingMe 每日签到与 5 次视频奖励，自动获取 CK
 - `2026-12-17` 更新 [qqmusic.js](qqmusic.js)，QQ音乐签到与全部金币任务，自动获取与刷新 Cookie
 - `2026-12-17` 新增 [wytc.js](wytc.js)，芜优停车签到与积分任务，自动获取与刷新 CK
