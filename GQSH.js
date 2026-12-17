@@ -1,4 +1,4 @@
-//2026/12/13  02:03
+//2026/12/17  23:38
 /*
 @Name：锅圈食汇
 @Author：TG@ZenMoFiShi
@@ -46,9 +46,12 @@ function gqCapture() {
       updatedAt: Date.now()
     };
     const raw = JSON.stringify(auth);
-    if (raw !== oldRaw) {
-      $prefs.setValueForKey(raw, GQ_STORE);
-      if (!old || old.token !== token) $notify("锅圈积分", "登录凭证已保存", "现在可手动运行或等待每日自动任务");
+    const changed = !old || old.token !== token;
+    const lastNotice = Number($prefs.valueForKey("gqsh_ck_notice_at") || 0);
+    if (raw !== oldRaw) $prefs.setValueForKey(raw, GQ_STORE);
+    if (changed || Date.now() - lastNotice > 60000) {
+      $notify("锅圈积分", changed ? "登录凭证已保存" : "登录凭证已确认", "CK 已保存，可手动运行或等待每日自动任务");
+      $prefs.setValueForKey(String(Date.now()), "gqsh_ck_notice_at");
     }
   } catch (e) { console.log("锅圈凭证保存失败：" + e.message); }
   $done({});
