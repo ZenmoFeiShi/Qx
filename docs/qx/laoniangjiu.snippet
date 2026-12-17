@@ -1,0 +1,8 @@
+#!name = 老娘舅中式快餐 签到与积分商城
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-17
+
+^https?:\/\/(?:webapi|qmwebapi)\.qmai\.cn\/web\/.* url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/laoniangjiu.js
+^https?:\/\/(?:webapi|qmwebapi)\.qmai\.cn\/web\/account-center\/oauth\/mini-app-login url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/laoniangjiu.js
+
+hostname = webapi.qmai.cn, qmwebapi.qmai.cn
