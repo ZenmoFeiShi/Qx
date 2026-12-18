@@ -1,25 +1,114 @@
-//2026/12/17  01:38
+//2026/12/19
 /*
-@Name：QQ音乐签到与全部金币任务
+@Name：QQ音乐 签到与金币领奖
 @Author：TG@ZenMoFiShi
+@Version：2.0.0
+@使用：进入 QQ 音乐金币签到页更新本机登录状态。任务需在客户端完成，只领取已可领的奖励。每轮启动和每次签到、领奖、抽奖前等待 2 秒。
 [rewrite_local]
-^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*_webcgikey=(?:GetSignInSummary|TaskActDataReport).* url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
-^https:\/\/tmead\.y\.qq\.com\/maproxy\/getInfo url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
+^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?(?:[^&]*&)*_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$) url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js?v=2.0.0
 
 [task_local]
-0,5,10,15,20,25,30,35,40,45,50,55 * * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js, tag=QQ音乐全部任务, require-devices=18784FD7C73A, enabled=true
+0,5,10,15,20,25,30,35,40,45,50,55 * * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js?v=2.0.0, tag=QQ音乐全部任务, enabled=true
 
-[MITM]
-hostname = u6.y.qq.com, tmead.y.qq.com
-
+[mitm]
+hostname = u6.y.qq.com
 */
-const QK = "qqmusic_qx_data";
-const QLOG = "qqmusic_qx_logs";
-const QV = "qqmusic_qx_video_queue";
-const QA = "qqmusic_qx_ad_template";
-const AD = "https://tmead.y.qq.com/maproxy/getInfo";
-const MINI = "https://u.y.qq.com/cgi-bin/musicu.fcg";
-const APP = "https://u6.y.qq.com/cgi-bin/musics.fcg";
+const VERSION = '2.0.0';
+const INTERVAL = 2000;
+const WINDOW_MS = 50000;
+const LOCK = 'qqmusic_qx_lock';
+const QK = 'qqmusic_qx_data';
+const QLOG = 'qqmusic_qx_logs';
+let started = 0, lease = '', day = '';
+const MINI = 'https://u.y.qq.com/cgi-bin/musicu.fcg';
+const APP = 'https://u6.y.qq.com/cgi-bin/musics.fcg';
+
+function businessDay() {
+    return new Date(Date.now() + 28800000).toISOString().slice(0, 10);
+}
+
+function text(value) {
+    return String(value || '').replace(/https?:\/\/[^\s]+/gi, '[链接]').replace(/(?:cookie|authst|authorization|token|musickey|qm_keyst|refresh_key|uin|openid|sign=|bearer)[\s\S]*/gi, '[已隐藏]').replace(/[a-zA-Z0-9_=-]{19,}|\d{7,}/g, '…').replace(/[\r\n\t]+/g, ' ').slice(0, 96);
+}
+
+function qlog(stage, msg) {
+    const line = new Date(Date.now()+28800000).toISOString().slice(0,19).replace('T',' ') + ' [' + stage + '] ' + msg;
+    console.log('[QQMusic] ' + line);
+    try {
+        const old = read(QLOG, []);
+        write(QLOG, (Array.isArray(old) ? old.slice(-199) : []).concat(line));
+    } catch (_) {}
+}
+
+function number(x) {
+    if (typeof x === 'number' && Number.isFinite(x)) return x;
+    return typeof x === 'string' && /^-?\d+$/.test(x) && Number.isFinite(Number(x)) ? Number(x) : null;
+}
+
+function problem(message, kind) {
+    const e = new Error(message);
+    e.qq = true;
+    e.kind = kind || 'failed';
+    return e;
+}
+
+function errText(e) {
+    return e && e.qq ? e.message : '运行异常，未确认结果';
+}
+
+function decode(response, business) {
+    const req = response && response.req_0;
+    const value = req && req.data;
+    const top = number(response && response.code), code = number(req && req.code);
+    const ret = number(value && (value.retCode !== undefined ? value.retCode : value.RetCode !== undefined ? value.RetCode : value.ret));
+    if (top !== 0 || code !== 0 || !value || typeof value !== 'object' || (ret !== null && ret !== 0) || (business && ret !== 0)) {
+        const msg = text(value && (value.retMsg || value.RetMsg) || req && req.msg);
+        const detail = [top,code,ret].map(n => n === null ? '缺失' : n).join('/');
+        throw problem('接口返回 ' + detail + (msg ? ' ' + msg : ''));
+    }
+    return value;
+}
+
+function remaining() { return WINDOW_MS - (Date.now() - started); }
+
+function guard(data) {
+    if (String($prefs.valueForKey(LOCK)) !== lease || businessDay() !== day) throw problem('运行锁变化或已跨日，留到下轮', 'stop');
+    const current = read(QK, null);
+    if (!current || String(current.uin) !== String(data.uin) || current.authst !== data.authst) throw problem('登录状态发生变化，请重新运行', 'stop');
+}
+
+async function pause(label) {
+    if (typeof setTimeout !== 'function') throw problem('运行环境不支持定时器，已停止', 'stop');
+    if (remaining() < INTERVAL + 2500) throw problem('本轮时间预算已用完，未处理项下轮重新查询', 'later');
+    qlog('等待', label + ' · 2 秒');
+    await new Promise(resolve => setTimeout(resolve, INTERVAL));
+}
+
+function fetchJSON(url, body, cookie) {
+    if (remaining() < 1000) throw problem('未请求，时间不足，留到下轮', 'later');
+    const headers = { 'Content-Type':'application/x-www-form-urlencoded', 'User-Agent':UA, 'Accept':'application/json' };
+    if (cookie) headers.Cookie = cookie;
+    return new Promise((resolve,reject) => {
+        let settled = false;
+        const timer = setTimeout(() => finish(problem('请求超时，结果待核对', 'network')), Math.min(9000, remaining()));
+        function finish(error, result) {
+            if (settled) return;
+            settled = true;
+            if (typeof clearTimeout === 'function') clearTimeout(timer);
+            if (error) reject(error); else resolve(result);
+        }
+        $task.fetch({url,method:'POST',headers,body:typeof body === 'string' ? body : JSON.stringify(body),opts:{hints:false,redirection:false}}).then(r => {
+            const code = number(r && r.statusCode);
+            if (!code || code < 200 || code >= 300) {
+                const halt = [401,403,429].includes(code);
+                finish(problem('HTTP ' + (code || '未知'), halt ? 'stop' : 'network'));
+                return;
+            }
+            try { finish(null,JSON.parse(r.body)); } catch (_) { finish(problem('响应不是有效 JSON', 'network')); }
+        }, () => finish(problem('网络异常，结果待核对', 'network')));
+    });
+}
+
 const UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 26_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) MicroMessenger/8.0 miniProgram";
 
 function read(key, fallback) {
@@ -33,15 +122,6 @@ function read(key, fallback) {
 
 function write(key, value) {
     return $prefs.setValueForKey(JSON.stringify(value), key);
-}
-
-function qlog(stage, message) {
-    const time = new Date().toLocaleString("zh-CN", { hour12: false });
-    const line = time + " [" + stage + "] " + message;
-    console.log("[QQMusic] " + line);
-    const logs = read(QLOG, []);
-    logs.push(line);
-    write(QLOG, logs.slice(-200));
 }
 
 function cookieMap(headers) {
@@ -68,112 +148,33 @@ function requestParts(body) {
 }
 
 async function capture() {
+    const url = String($request.url || '');
+    if (!url.startsWith(APP + '?') || !/[?&]_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$)/.test(url)) return;
     const cookie = cookieMap($request.headers);
     const parts = requestParts($request.body);
     const authst = cookie.qm_keyst || cookie.qqmusic_key || "";
     const uin = String(cookie.uin || cookie.wxuin || "").replace(/^o/, "");
-    const old = read(QK, {});
-    if (authst && uin) {
+    if (!parts.some(x => x.method === 'GetSignInSummary')) return;
+    const state = read(QK, {}) || {};
+    const old = String(state.uin || '') === uin ? state : {};
+    if (authst && /^\d+$/.test(uin)) {
         const summary = parts.find(x => x.method === "GetSignInSummary");
         const taskList = parts.find(x => x.method === "GetSignInTaskList");
-        const data = Object.assign({}, old, {
+        const data = {
             uin,
             authst,
             refresh_key: cookie.refresh_key || old.refresh_key || "",
             login_type: cookie.tmeLoginType || old.login_type || "1",
-            cookie: Object.keys(cookie).length ? Object.keys(cookie).map(k => k + "=" + cookie[k]).join("; ") : old.cookie || "",
             act_id: summary && summary.param && summary.param.ActID || old.act_id || "Z25hHGi",
             scene_id: taskList && taskList.param && taskList.param.ScenesID || old.scene_id || "2",
             updated_at: Date.now()
-        });
+        };
+        for (const field of ['last_daily','last_refresh_day','lottery_daily','lottery_sign']) if (old[field]) data[field] = old[field];
         const changed = old.authst !== data.authst || old.refresh_key !== data.refresh_key;
-        write(QK, data);
+        if (write(QK, data) === false) throw problem('登录状态保存失败');
         qlog("凭证", changed ? "登录材料已更新" : "登录材料已校验");
         qlog("凭证", data.refresh_key ? "自动续期材料完整" : "缺少 refresh_key");
     }
-    if ($request.url.indexOf("tmead.y.qq.com/maproxy/getInfo") !== -1) {
-        try {
-            const template = JSON.parse($request.body || "{}");
-            if (template.msg_ad_req_info && template.msg_phone_info) {
-                const headers = {};
-                for (const key of Object.keys($request.headers || {})) {
-                    if (!/^(host|content-length|accept-encoding|cookie)$/i.test(key)) headers[key] = $request.headers[key];
-                }
-                write(QA, { body: template, headers, saved_at: Date.now() });
-                qlog("广告", "请求模板已保存");
-            }
-        } catch (e) {}
-    }
-    const video = parts.find(x => x.module === "music.activeCenter.ActTaskNewSvr" && x.method === "TaskActDataReport" && x.param && x.param.actDataExt && (x.param.actDataExt.AdToken || x.param.actDataExt.EcpmToken));
-    if (video) {
-        const queue = read(QV, []);
-        const item = {
-            module: video.module,
-            method: video.method,
-            param: video.param,
-            captured_at: Date.now()
-        };
-        const encoded = JSON.stringify(item.param);
-        if (!queue.some(x => JSON.stringify(x.param) === encoded)) {
-            queue.push(item);
-            write(QV, queue.slice(-30));
-            console.log("[QQMusic] 已缓存一个视频完成回调");
-        }
-    }
-}
-
-function errText(error) {
-    let value = error;
-    if (error && error.error) value = error.error;
-    else if (error && error.message) value = error.message;
-    if (typeof value === "string") return value.slice(0, 600);
-    try {
-        return JSON.stringify(value, (key, item) => /cookie|token|authst|musickey|refresh|openid|uin|sign/i.test(key) ? "<hidden>" : item).slice(0, 600);
-    } catch (e) {
-        return Object.prototype.toString.call(value);
-    }
-}
-
-function fetchJSON(url, body, cookie, extraHeaders) {
-    const headers = {
-        "Content-Type": url === AD ? "application/json;charset=UTF-8" : "application/x-www-form-urlencoded",
-        "User-Agent": url === AD ? "QQ%E9%9F%B3%E4%B9%90/21261 CFNetwork/3896.200.61 Darwin/27.2.0" : UA,
-        "Accept": "application/json"
-    };
-    if (extraHeaders) {
-        for (const key of Object.keys(extraHeaders)) {
-            if (!/^(host|content-length|accept-encoding|cookie)$/i.test(key)) headers[key] = extraHeaders[key];
-        }
-    }
-    if (cookie) headers.Cookie = cookie;
-    return $task.fetch({
-        url,
-        method: "POST",
-        headers,
-        body: typeof body === "string" ? body : JSON.stringify(body),
-        opts: { hints: false, redirection: true }
-    }).then(response => {
-        if (!response || response.statusCode < 200 || response.statusCode >= 300) throw new Error("HTTP " + (response && response.statusCode || "未知"));
-        try {
-            return JSON.parse(response.body);
-        } catch (e) {
-            throw new Error("接口返回非 JSON");
-        }
-    }, error => {
-        throw new Error(errText(error));
-    });
-}
-
-function miniComm(data) {
-    return {
-        uin: Number(data.uin),
-        authst: data.authst,
-        mina: 1,
-        appid: "wxada7aab80ba27074",
-        ct: 29,
-        cv: 0,
-        format: "json"
-    };
 }
 
 function appComm(data, ct, cv, mesh) {
@@ -192,7 +193,9 @@ function appComm(data, ct, cv, mesh) {
     };
 }
 
-function appPost(data, method, requests, options) {
+async function appPost(data, method, requests, options) {
+    if (MUTATIONS[method]) await pause(MUTATIONS[method]);
+    guard(data);
     const list = Array.isArray(requests) ? requests : [requests];
     const opts = options || {};
     const payload = { comm: appComm(data, opts.ct, opts.cv, opts.mesh) };
@@ -200,15 +203,6 @@ function appPost(data, method, requests, options) {
     const body = JSON.stringify(payload);
     const url = APP + "?_webcgikey=" + encodeURIComponent(method) + "&_=" + Date.now() + "&sign=" + zzcSign(body);
     return fetchJSON(url, body, "uin=o" + data.uin + "; qm_keyst=" + data.authst);
-}
-
-function syncSession(data) {
-    if (data.cookie) data.cookie = data.cookie.replace(/(qm_keyst|qqmusic_key|p_lskey)=([^;]*)/g, "$1=" + data.authst);
-    const template = read(QA, null);
-    if (template && template.body) {
-        if (typeof template.body.cookie === "string") template.body.cookie = template.body.cookie.replace(/(qm_keyst|qqmusic_key|p_lskey)=([^;]*)/g, "$1=" + data.authst);
-        write(QA, template);
-    }
 }
 
 async function refreshKey(data) {
@@ -239,16 +233,20 @@ async function refreshKey(data) {
     const req = response.req1 || response.req_0;
     const result = req && req.data;
     if (response.code === 0 && req && req.code === 0 && result && result.musickey) {
+        guard(data);
         data.authst = result.musickey;
         if (result.refresh_key) data.refresh_key = result.refresh_key;
         data.updated_at = Date.now();
-        syncSession(data);
-        write(QK, data);
+        const state = {};
+        for (const key of ['uin','authst','refresh_key','login_type','act_id','scene_id','updated_at','last_daily','lottery_daily','lottery_sign','last_refresh_day']) {
+            if (data[key] !== undefined) state[key] = data[key];
+        }
+        if (write(QK, state) === false) throw problem('续期成功但本机未保存','stop');
         const days = Math.round(Number(result.keyExpiresIn || 0) / 86400);
         qlog("续期", "成功，约 " + days + " 天有效");
         return { ok: true, days };
     }
-    const message = "续期被拒绝 code=" + (req && req.code !== undefined ? req.code : response.code);
+    const message = '续期被拒绝 code=' + number(req && req.code !== undefined ? req.code : response.code);
     qlog("续期", message);
     return { ok: false, message };
 }
@@ -266,10 +264,10 @@ async function signState(data, actID) {
     }]);
     const summary = response.req_0;
     const tasks = response.req_1;
-    if (response.code !== 0 || !summary || summary.code !== 0 || !tasks || tasks.code !== 0) throw new Error("签到状态无效 top=" + response.code + " summary=" + (summary ? summary.code : "缺字段") + " tasks=" + (tasks ? tasks.code : "缺字段"));
+    if (response.code !== 0 || !summary || summary.code !== 0 || !tasks || tasks.code !== 0) throw problem('签到查询失败：' + [number(response.code),number(summary && summary.code),number(tasks && tasks.code)].join('/'));
     const summaryData = summary.data || {};
     const taskData = tasks.data || {};
-    if (summaryData.retCode !== 0 || taskData.retCode !== 0) throw new Error("签到状态 retCode=" + (summaryData.retCode || taskData.retCode));
+    if (summaryData.retCode !== 0 || taskData.retCode !== 0) throw problem('签到状态异常：' + number(summaryData.retCode || taskData.retCode));
     const list = (taskData.TaskListInfo || {}).TaskList || {};
     return {
         info: taskData.Info || summaryData.Info || {},
@@ -277,40 +275,85 @@ async function signState(data, actID) {
     };
 }
 
+const MUTATIONS = {SignIn:'签到', AwardPrize:'领取签到奖励', UserCoinLottery:'抽奖'};
+
+function storeDay(data, field) {
+    guard(data);
+    const state = read(QK, {});
+    data[field] = state[field] = day;
+    if (write(QK, state) === false) throw problem('签到记录保存失败，请检查本机存储', 'stop');
+}
+
 async function dailySign(data, actID) {
-    const activity = actID || data.act_id || "Z25hHGi";
-    qlog("签到", "查询今日签到状态");
-    let state = await signState(data, activity);
-    let signedNow = false;
-    if (!state.info.IsSignIn) {
-        const response = await appPost(data, "SignIn", {
-            module: "music.actCenter.ActCenterSignNewSvr",
-            method: "SignIn",
-            param: { ActID: activity, ScenesID: data.scene_id || "2" }
+    const activity = actID || data.act_id || 'Z25hHGi';
+    let state = await signState(data, activity), signed = false, count = 0;
+    const signedFlag = state.info.IsSignIn;
+    if (![true,false,0,1,'0','1'].includes(signedFlag)) throw problem('签到状态不明，未提交');
+    if (!Number(signedFlag)) {
+        const response = await appPost(data, 'SignIn', {
+            module:'music.actCenter.ActCenterSignNewSvr', method:'SignIn',
+            param:{ActID:activity, ScenesID:data.scene_id || '2'}
         });
-        const result = response.req_0 && response.req_0.data;
-        if (response.code !== 0 || !response.req_0 || response.req_0.code !== 0 || !result || result.retCode !== 0 || !result.Info || !result.Info.IsSignIn) throw new Error("签到接口未确认成功");
-        signedNow = true;
-        qlog("签到", "今日签到成功");
+        const result = decode(response, true);
+        if (!result.Info || Number(result.Info.IsSignIn) !== 1) throw problem('签到回执未确认');
+        signed = true;
         state = await signState(data, activity);
     }
-    const ready = Object.values(state.tasks).filter(x => x && x.State === 2);
-    const names = [];
-    for (const task of ready) {
-        const response = await appPost(data, "AwardPrize", {
-            module: "music.actCenter.ActCenterSignNewSvr",
-            method: "AwardPrize",
-            param: { ActID: activity, TaskID: task.ID }
+    const seen = new Set();
+    for (const task of Object.values(state.tasks)) {
+        if (!task || number(task.State) !== 2 || !task.ID || seen.has(String(task.ID))) continue;
+        seen.add(String(task.ID));
+        const response = await appPost(data, 'AwardPrize', {
+            module:'music.actCenter.ActCenterSignNewSvr', method:'AwardPrize',
+            param:{ActID:activity,TaskID:task.ID}
         });
-        const result = response.req_0 && response.req_0.data;
-        if (response.code !== 0 || !response.req_0 || response.req_0.code !== 0 || !result || ![0, 100004].includes(result.retCode)) throw new Error("已签到，但领奖失败");
-        const prize = Array.isArray(task.PrizeList) ? task.PrizeList[0] : null;
-        names.push(prize && (prize.Name || prize.Value) ? prize.Name || "+" + prize.Value + "金币" : task.Name || task.ID);
-        qlog("签到", "奖励领取成功：" + (task.Name || task.ID));
+        const item = response && response.req_0;
+        if (item && item.data && number(item.data.retCode) === 100004) {
+            const fresh = await signState(data,activity);
+            const same = Object.values(fresh.tasks).find(x => x && String(x.ID) === String(task.ID));
+            if (!same || number(same.State) !== 1) throw problem('签到奖励状态待核对（100004）');
+            continue;
+        }
+        decode(response, true);
+        count++;
+        qlog('签到', '奖励已领取：' + (text(task.Name) || '签到奖励'));
     }
-    if (names.length) return (signedNow ? "签到成功，" : "签到奖励补领成功，") + names.join("、");
-    if (!signedNow) qlog("签到", "今日已签到，无需重复操作");
-    return signedNow ? "签到成功，奖励状态待刷新" : "今日已签到";
+    return (signed ? '签到成功' : '今日已签到') + (count ? '，领取签到奖励 ' + count + ' 次' : '');
+}
+
+async function lottery(data, stats) {
+    const play = { Param:1, Playid:'PR-Lottery-20240408-33489273491' };
+    if (data.act_id !== 'Z156KEu' && !today(data.lottery_sign)) {
+        stats.daily.push('抽奖活动：' + await dailySign(data, 'Z156KEu'));
+        storeDay(data, 'lottery_sign');
+    }
+    let prior = Infinity;
+    while (true) {
+        const response = await appPost(data, 'GetCoinUserInfo', {
+            module:'music.actCenter.CoinLotterySvr',method:'GetCoinUserInfo',param:play
+        }, {mesh:'DevopsLiaoyu'});
+        const result = decode(response, false);
+        const left = number(result.lotteryRemain);
+        if (left === null || left < 0 || !Number.isInteger(left)) throw problem('抽奖剩余次数未知');
+        if (!left) break;
+        if (left >= prior) throw problem('抽奖剩余次数未减少，暂停处理');
+        prior = left;
+        const raw = await appPost(data,'UserCoinLottery',{
+            module:'music.actCenter.CoinLotterySvr',method:'UserCoinLottery',param:play
+        },{mesh:'DevopsLiaoyu'});
+        const gift = decode(raw,false);
+        if (number(gift.ret) !== 0) throw problem('抽奖结果未确认');
+        stats.draws++;
+        try {
+            const g = typeof gift.lotteryGift === 'string' ? JSON.parse(gift.lotteryGift) : gift.lotteryGift;
+            for (const row of g && Array.isArray(g.results) ? g.results : []) {
+                const name = text(row && row.info && row.info.prizeName);
+                if (name) stats.gifts.push(name + '×' + (number(row.num) || 1));
+            }
+        } catch (_) { qlog('抽奖','回执成功，奖品详情不可读'); }
+    }
+    storeDay(data, 'lottery_daily');
+    qlog('抽奖', '剩余 0 次，本轮抽取 ' + stats.draws + ' 次');
 }
 
 function excludedTask(task) {
@@ -318,471 +361,269 @@ function excludedTask(task) {
     return /红包雨|集卡|RedPacket/i.test(text);
 }
 
-function taskDone(task) {
-    return Number(task.State) === 3 || Number(task.TaskMaxTimes || 0) > 0 && Number(task.TaskFinishTime || 0) >= Number(task.TaskMaxTimes);
+function sources() {
+    const list = [];
+    function add(label, act, module, method, param, options) {
+        list.push({label,act,request:{module,method,param},options});
+    }
+    const floorIds = [193,71,161,123,144,104,347,77];
+    for (const id of floorIds) {
+        add(id === 193 ? '日常任务' : id === 71 ? '视频进度' : '任务列表' + id, 'Z1NRf2o', 'music.activeCenter.FloorManagerSvr', 'GetFloors', {
+            Release:1, PageID:'18NtBy', PersonalityMode:1, FloorIDs:[id]
+        },{ct:1,cv:200305,mesh:'DevopsCoinCenter3'});
+    }
+    const modules = [['Z1NRf2o','ZGp4ja'],['1nsAQf','Z1jtHy7'],['BwSXf','Z2nBCLV'],['VdPm8','Z2nBCLV']];
+    modules.forEach(([act,id],i) => add('活动列表' + (i+1), act, 'music.activeCenter.ActTaskNewSvr', 'GetTaskModules', {actID:act,taskModuleIDs:[id]}));
+    for (const method of ['EatMainPage','SleepMainPage']) add(method === 'EatMainPage' ? '吃饭页' : '睡觉页','GHs5y','music.actCenter.CoinsActiveSvr',method,{PageID:''});
+    return list;
 }
 
-function collectTasks(value, actID, output) {
-    if (Array.isArray(value)) {
-        for (const item of value) collectTasks(item, actID, output);
-        return;
-    }
-    if (!value || typeof value !== "object") {
-        if (typeof value === "string" && value.charAt(0) === "{") {
-            try { collectTasks(JSON.parse(value), actID, output); } catch (e) {}
-        }
-        return;
-    }
-    const currentAct = value.ActID || value.actID || actID;
-    if (value.ID && value.Type !== undefined && value.State !== undefined && Array.isArray(value.PrizeList)) output.push(Object.assign({}, value, { _actID: currentAct || "Z1NRf2o" }));
-    for (const key of Object.keys(value)) collectTasks(value[key], currentAct, output);
-}
-
-function uniqueTaskList(tasks) {
-    const seen = {};
-    return tasks.filter(task => {
-        const key = task._actID + ":" + task.ID;
-        if (!task.ID || seen[key]) return false;
-        seen[key] = true;
-        return true;
-    });
-}
-
-async function queryTasks(data) {
-    const tasks = [];
-    for (const floorID of [161, 71, 193, 123, 144, 104, 347, 77]) {
-        const response = await appPost(data, "GetFloors", {
-            module: "music.activeCenter.FloorManagerSvr",
-            method: "GetFloors",
-            param: { Release: 1, PageID: "18NtBy", PersonalityMode: 1, FloorIDs: [floorID] }
-        }, { ct: 1, cv: 200305, mesh: "DevopsCoinCenter3" });
-        if (response.req_0 && response.req_0.code === 0) collectTasks(response.req_0.data, "Z1NRf2o", tasks);
-    }
-    const moduleQueries = [
-        ["Z1NRf2o", "ZGp4ja"],
-        ["1nsAQf", "Z1jtHy7"],
-        ["BwSXf", "Z2nBCLV"],
-        ["VdPm8", "Z2nBCLV"]
-    ];
-    for (const query of moduleQueries) {
-        const response = await appPost(data, "GetTaskModules", {
-            module: "music.activeCenter.ActTaskNewSvr",
-            method: "GetTaskModules",
-            param: { actID: query[0], taskModuleIDs: [query[1]] }
-        });
-        if (response.req_0 && response.req_0.code === 0) collectTasks(response.req_0.data, query[0], tasks);
-    }
-    for (const method of ["EatMainPage", "SleepMainPage"]) {
-        const response = await appPost(data, method, { module: "music.actCenter.CoinsActiveSvr", method, param: { PageID: "" } });
-        if (response.req_0 && response.req_0.code === 0) collectTasks(response.req_0.data, "GHs5y", tasks);
-    }
-    const initial = uniqueTaskList(tasks);
-    for (const task of initial) {
-        if (!adConfig(task) || taskDone(task)) continue;
-        const response = await appPost(data, "GetTaskDoubleTasks", {
-            module: "music.activeCenter.ActTaskNewSvr",
-            method: "GetTaskDoubleTasks",
-            param: { actID: task._actID, taskIDs: [task.ID] }
-        });
-        if (response.req_0 && response.req_0.code === 0) collectTasks(response.req_0.data, task._actID, tasks);
-    }
-    const result = uniqueTaskList(tasks);
-    qlog("任务", "查询到 " + result.length + " 项任务");
-    return result;
-}
-
-function adConfig(task) {
+function taskKey(t) { return String(t._actID) + ':' + String(t.ID); }
+function taskTitle(t) { return text(t.Name) || '未命名任务'; }
+function video(t) {
+    if ([1003,1004].includes(number(t.Type)) || /视频|看广告|翻倍广告/.test(t.Name || '')) return true;
     try {
-        const ext = JSON.parse(task.Ext && task.Ext.ActExt || "{}");
-        let pos = ext.adPos && ext.adPos.ios;
-        if (pos && typeof pos === "object") pos = pos.dynamicAdId || pos.id;
-        if (!pos) return null;
-        return { channel: String(pos).slice(0, 6), source: ext.source_id, ecpm: String(task.Ext && task.Ext.Ecpm || "") === "1" };
-    } catch (e) {
-        return null;
-    }
+        let ext = t.Ext && t.Ext.ActExt;
+        if (typeof ext === 'string') ext = JSON.parse(ext);
+        return !!(ext && ext.adPos && ext.adPos.ios);
+    } catch (_) { return false; }
+}
+function tier(t) { return /^积分中心看视频广告得金币任务/.test(t.Name || ''); }
+function classify(t) {
+    if (excludedTask(t)) return 'excluded';
+    const s = number(t.State);
+    if (s === 2) return 'ready';
+    if (s === 3 || (number(t.TaskMaxTimes) > 0 && number(t.TaskFinishTime) >= number(t.TaskMaxTimes))) return 'done';
+    if (s !== 1) return 'inactive';
+    if (tier(t)) return 'tier';
+    if (video(t)) return 'video';
+    if (number(t.Type) === 600) return 'timer';
+    return 'pending';
 }
 
-async function getAdToken(data, config) {
-    const saved = read(QA, null);
-    if (!saved || !saved.body) throw new Error("缺少广告模板，请先打开一次视频任务页");
-    const body = saved.body;
-    body.last_pull_time = body.time || Date.now();
-    body.time = Date.now();
-    body.seq = Array.from({ length: 32 }, () => "0123456789abcdef"[Math.floor(Math.random() * 16)]).join("");
-    if (body.user_info) body.user_info.id = String(data.uin);
-    body.msg_ad_req_info.ad_channel_id = Number(config.channel);
-    const defaultSources = { "302004": 10010, "302017": 4001101, "302035": 10010, "302055": 3001101 };
-    const source = config.source || defaultSources[config.channel] || null;
-    body.msg_ad_req_info.custom_param = JSON.stringify({ ad_purchase_info: "", source_id: source });
-    const response = await fetchJSON(AD, body, data.cookie || "", saved.headers);
-    qlog("广告", "请求身份：" + (saved.headers ? "已捕获原生头" : "内置原生头") + "，广告位 " + config.channel);
-    if (response.cookie) {
-        saved.body.cookie = response.cookie;
-        write(QA, saved);
+function collect(root,source) {
+    const map = new Map();
+    let nodes = 0;
+    function visit(v,act,depth) {
+        if (depth > 30 || ++nodes > 80000) throw problem('任务数据过大，已跳过该组');
+        if (typeof v === 'string') {
+            if (!/^\s*[\[{]/.test(v)) return;
+            try { v = JSON.parse(v); } catch (_) { return; }
+        }
+        if (!v || typeof v !== 'object') return;
+        if (Array.isArray(v)) { for (const x of v) visit(x,act,depth+1); return; }
+        const current = v.ActID || v.actID || act;
+        if (v.ID && current && v.Type !== undefined && v.State !== undefined && Array.isArray(v.PrizeList)) {
+            const task = Object.assign({}, v, {_actID:current,_src:source});
+            const k = taskKey(task);
+            if (!map.has(k) || number(task.State) === 3 || (number(task.State) === 2 && number(map.get(k).State) !== 3)) map.set(k,task);
+        }
+        for (const k of Object.keys(v)) if (typeof v[k] === 'object' || typeof v[k] === 'string') visit(v[k], current, depth+1);
     }
-    const positions = response.rpt_msg_pos_ad_info || [];
-    for (const position of positions) {
-        for (const ad of position.rpt_msg_ad_info || []) {
-            const token = ad.base && ad.base.verify_str;
-            if (!token) continue;
-            let custom = ad.custom_param || {};
-            if (typeof custom === "string") {
-                try { custom = JSON.parse(custom); } catch (e) { custom = {}; }
-            }
-            const gold = custom.vip_earning_gold || ad.ui && ad.ui.vip_earning_gold || 0;
-            qlog("广告", "取牌成功，广告位 " + config.channel + (gold ? "，奖励 " + gold : ""));
-            return { token, gold };
+    visit(root,source.act,0);
+    return map;
+}
+
+function problemAt(stats,stage,e) {
+    if (e && (e.kind === 'stop' || e.kind === 'later')) throw e;
+    const msg = stage + '：' + errText(e);
+    stats.issues.push(msg);
+    qlog('异常',msg);
+}
+
+async function scan(data,src,stats) {
+    const r = await appPost(data,src.request.method,src.request,src.options);
+    const value = decode(r,false);
+    const group = collect(value,src);
+    for (const [key,t] of stats.tasks) if (t._src === src && !group.has(key)) stats.tasks.delete(key);
+    for (const [key,t] of group) stats.tasks.set(key,t);
+    return group;
+}
+
+async function queryTasks(data,stats) {
+    const list = sources();
+    let failures = 0;
+    for (const src of list) {
+        try { await scan(data,src,stats); failures = 0; }
+        catch (e) {
+            problemAt(stats,src.label,e);
+            if (e.kind === 'network' && ++failures >= 2) throw problem('网络连续异常，本轮停止','stop');
         }
     }
-    const detail = positions.map(p => "pos=" + (p.pos_id || "?") + ",ret=" + (p.ret === undefined ? "?" : p.ret) + ",ads=" + (p.rpt_msg_ad_info || []).length + (p.msg ? ",msg=" + p.msg : "")).join("|") || "ret=" + response.ret + ",msg=" + (response.msg || "无广告位");
-    qlog("广告", "空填充：" + detail);
-    throw new Error("广告位未返回有效令牌：" + detail);
-}
-
-function taskResult(response) {
-    const req = response && response.req_0;
-    const result = req && req.data;
-    if (!response || response.code !== 0 || !req || req.code !== 0 || !result || result.retCode !== 0) throw new Error("任务接口 code=" + (req ? req.code : response && response.code) + " ret=" + (result && result.retCode));
-    return result;
-}
-
-function mergeTask(task, result) {
-    if (result.taskStatusInfo) Object.assign(task, result.taskStatusInfo);
-    return Array.isArray(result.adTaskList) ? result.adTaskList : [];
-}
-
-async function reportTask(data, task, actDataExt, actData) {
-    const param = { actID: task._actID || "Z1NRf2o", taskID: task.ID, actData: actData || 1, fromID: "points" };
-    if (actDataExt) param.actDataExt = actDataExt;
-    const result = taskResult(await appPost(data, "TaskActDataReport", {
-        module: "music.activeCenter.ActTaskNewSvr",
-        method: "TaskActDataReport",
-        param
-    }));
-    return { result, chained: mergeTask(task, result) };
-}
-
-async function awardTask(data, task) {
-    qlog("领奖", "开始领取：" + (task.Name || task.ID));
-    const result = taskResult(await appPost(data, "AwardTaskPrize", {
-        module: "music.activeCenter.ActTaskNewSvr",
-        method: "AwardTaskPrize",
-        param: { actID: task._actID || "Z1NRf2o", TaskID: task.ID }
-    }));
-    qlog("领奖", (task.Name || task.ID) + " 领取成功，+" + Number(result.awardValue || 0));
-    return { result, chained: mergeTask(task, result) };
-}
-
-async function runVideo(data, task) {
-    const config = adConfig(task);
-    if (!config) throw new Error("未下发广告位");
-    const ad = await getAdToken(data, config);
-    const extra = {};
-    if (config.ecpm) {
-        extra.EcpmToken = ad.token;
-        extra.RewardGold = String(ad.gold || task.PrizeList && task.PrizeList[0] && task.PrizeList[0].Value || 0);
-    } else {
-        extra.AdToken = ad.token;
-        if (Number(task.Type) === 1003) extra.AdRewardType = "0";
-        if (ad.gold) extra.RewardGold = String(ad.gold);
-    }
-    const outcome = await reportTask(data, task, extra);
-    qlog("广告", (task.Name || task.ID) + " 上报成功" + (outcome.result.bAwardPrize ? "，自动发奖 " + Number(outcome.result.awardValue || 0) : ""));
-    return outcome;
-}
-
-async function favoriteSong(data, add, song) {
-    return fetchJSON(MINI, {
-        comm: miniComm(data),
-        req_0: {
-            module: "music.musicasset.PlaylistDetailWrite",
-            method: add ? "AddSonglist" : "DelSonglist",
-            param: { dirId: 201, tid: 0, bFmtUtf8: true, v_songInfo: [song] }
-        }
-    });
-}
-
-async function prepareFavoriteSong(data) {
-    const top = await fetchJSON(MINI, {
-        comm: miniComm(data),
-        req_0: { module: "musicToplist.Toplist", method: "GetDetail", param: { topId: 26, offset: 0, num: 1, withTags: true } }
-    });
-    const list = top.req_0 && top.req_0.data && top.req_0.data.data && top.req_0.data.data.song || [];
-    if (!list.length) throw new Error("未找到可收藏歌曲");
-    const song = { songId: Number(list[0].songId), songType: Number(list[0].songType || 0) };
-    await favoriteSong(data, true, song);
-    return () => favoriteSong(data, false, song);
-}
-
-async function favoritePlaylist(data, add) {
-    return appPost(data, add ? "FavPlaylist" : "CancelFavPlaylist", {
-        module: "music.musicasset.PlaylistFavWrite",
-        method: add ? "FavPlaylist" : "CancelFavPlaylist",
-        param: { v_playlistId: [9611383852] }
-    }, { ct: 1, cv: 200605, mesh: "DevopsBase" });
-}
-
-async function followSinger(data, add) {
-    return appPost(data, "cgi_concern_user_v2", {
-        module: "music.concern.ConcernSystem",
-        method: "cgi_concern_user_v2",
-        param: { bussinesstype: "", source: 137, opertype: add ? 0 : 1, bussinessid: "", userinfo: { userid: "0039zms40xSD5K", usertype: 1 } }
-    });
-}
-
-async function favoriteAudiobook(data, add) {
-    return appPost(data, "do_favor", {
-        module: "music.favorSystemWrite.FavorSystem",
-        method: "do_favor",
-        param: { reqtype: add ? 1 : 2, fav_type: 1, vec_id: ["93654004"] }
-    });
-}
-
-async function runOrdinary(data, task) {
-    if (Number(task.Type) === 600) return { waiting: true, chained: [] };
-    if (/午睡晚睡/.test(task.Name || "")) {
-        const response = await appPost(data, "DoSleep", { module: "music.actCenter.CoinsActiveSvr", method: "DoSleep", param: { type: 2 } });
-        const result = response.req_0 && response.req_0.data;
-        if (!result || result.RetCode !== 0) throw new Error("睡觉打卡未完成");
-        return { waiting: true, chained: [] };
-    }
-    let cleanup = null;
-    if (Number(task.Type) === 8) cleanup = await prepareFavoriteSong(data);
-    if (Number(task.Type) === 9) {
-        await favoritePlaylist(data, true);
-        cleanup = () => favoritePlaylist(data, false);
-    }
-    if (Number(task.Type) === 13) {
-        await followSinger(data, true);
-        cleanup = () => followSinger(data, false);
-    }
-    if (Number(task.Type) === 36) {
-        await favoriteAudiobook(data, true);
-        cleanup = () => favoriteAudiobook(data, false);
-    }
-    try {
-        const amount = [1, 5, 32].includes(Number(task.Type)) ? Math.max(1, Number(task.TargetNum || 1) - Number(task.Progress || 0)) : 1;
-        const result = await reportTask(data, task, null, amount);
-        return { result: result.result, chained: result.chained };
-    } finally {
-        if (cleanup) {
-            try { await cleanup(); } catch (e) { console.log("[QQMusic] 临时收藏清理失败"); }
-        }
+    if (!stats.tasks.size) throw problem('本轮未取得有效任务列表');
+    const ordinary = list[0];
+    const pending = Array.from(stats.tasks.values()).some(t => t._src === ordinary && classify(t) === 'pending');
+    if (pending && remaining() > 12000) {
+        qlog('复查','重新核对普通任务进度');
+        try { await scan(data,ordinary,stats); } catch (e) { problemAt(stats,'复查日常进度',e); }
     }
 }
 
-async function completeAllTasks(data) {
-    if (data.ad_retry_version !== "native-headers-v2") {
-        data.ad_attempted = {};
-        data.ad_retry_version = "native-headers-v2";
-    }
-    const queue = await queryTasks(data);
-    const stats = { reports: 0, awards: 0, videos: 0, coins: 0, failed: [], waiting: 0, skipped: 0 };
-    const queued = {};
-    for (const task of queue) queued[task._actID + ":" + task.ID] = true;
-    let steps = 0;
-    for (let index = 0; index < queue.length && steps < 5000; index++) {
-        const task = queue[index];
-        if (!task || taskDone(task)) continue;
-        if (excludedTask(task)) {
-            stats.skipped++;
+async function completeAllTasks(data,stats) {
+    await queryTasks(data,stats);
+    const priority = t => video(t) ? 2 : number(t.Type) === 600 ? 1 : 0;
+    const queue = Array.from(stats.tasks.values()).filter(t => classify(t) === 'ready').sort((a,b) => priority(a)-priority(b));
+    qlog('任务', '去重后 ' + stats.tasks.size + ' 项，可领取 ' + queue.length + ' 项');
+    const touched = new Set(), unavailable = new Set();
+    for (const initial of queue) {
+        const key = taskKey(initial);
+        const task = stats.tasks.get(key);
+        if (!task || classify(task) !== 'ready' || stats.tried.has(key) || unavailable.has(task._src)) continue;
+        const label = taskTitle(task);
+        await pause('领奖：' + label);
+        let latest;
+        try { latest = (await scan(data,task._src,stats)).get(key); }
+        catch (e) {
+            unavailable.add(task._src);
+            problemAt(stats,'领奖前复查 ' + task._src.label,e);
             continue;
         }
-        if (Number(task.State) === 2) {
-            try {
-                const awarded = await awardTask(data, task);
-                stats.awards++;
-                stats.coins += Number(awarded.result.awardValue || 0);
-                for (const next of awarded.chained) {
-                    next._actID = task._actID;
-                    const key = next._actID + ":" + next.ID;
-                    if (!queued[key]) { queued[key] = true; queue.push(next); }
-                }
-            } catch (e) {
-                stats.failed.push((task.Name || task.ID) + " 领奖失败");
-            }
-            steps++;
+        if (!latest || classify(latest) !== 'ready') {
+            qlog('跳过',label + '：当前已非可领状态');
             continue;
         }
-        const config = adConfig(task);
-        if (Number(task.Type) === 600 && !config) {
-            stats.waiting++;
-            continue;
-        }
-        const attemptKey = new Date().toDateString() + ":" + task._actID + ":" + task.ID;
-        data.attempted = data.attempted || {};
-        data.ad_attempted = data.ad_attempted || {};
-        if (!config && data.attempted[attemptKey]) continue;
-        if (config && Date.now() - Number(data.ad_attempted[attemptKey] || 0) < 30 * 60000) continue;
-        const before = [task.State, task.Progress, task.TaskFinishTime].join(":");
+        if (remaining() < 3200) throw problem('时间不足，剩余可领项下轮继续','later');
+        stats.tried.add(key);
+        touched.add(latest._src);
+        let reply;
         try {
-            const outcome = config ? await runVideo(data, task) : await runOrdinary(data, task);
-            if (outcome.waiting) {
-                stats.waiting++;
-                if (!config && Number(task.Type) !== 600) data.attempted[attemptKey] = true;
-                continue;
-            }
-            stats.reports++;
-            delete data.ad_attempted[attemptKey];
-            if (config) stats.videos++;
-            stats.coins += Number(outcome.result && outcome.result.awardValue || 0);
-            for (const next of outcome.chained || []) {
-                next._actID = task._actID;
-                const key = next._actID + ":" + next.ID;
-                if (!queued[key]) { queued[key] = true; queue.push(next); }
-            }
-            const after = [task.State, task.Progress, task.TaskFinishTime].join(":");
-            if (before === after && !(outcome.result && outcome.result.bAwardPrize)) {
-                stats.failed.push((task.Name || task.ID) + " 进度未变化");
-                if (!config) data.attempted[attemptKey] = true;
-            }
-        } catch (e) {
-            stats.failed.push((task.Name || task.ID) + "：" + errText(e));
-            qlog("失败", (task.Name || task.ID) + "：" + errText(e));
-            if (!config) data.attempted[attemptKey] = true;
-            else data.ad_attempted[attemptKey] = Date.now();
-        }
-        steps++;
-    }
-    if (steps >= 5000) stats.failed.push("达到单次执行保护上限，请再运行一次");
-    return stats;
-}
-
-async function claimVideos(data) {
-    const queue = read(QV, []);
-    if (!queue.length) return "视频：暂无待处理回调";
-    const remaining = [];
-    let claimed = 0;
-    let completed = 0;
-    let failed = 0;
-    const expireBefore = Date.now() - 7 * 86400000;
-    for (const item of queue) {
-        if (!item.captured_at || item.captured_at < expireBefore) continue;
-        try {
-            const response = await appPost(data, "TaskActDataReport", {
-                module: item.module,
-                method: item.method,
-                param: item.param
+            reply = await appPost(data,'AwardTaskPrize',{
+                module:'music.activeCenter.ActTaskNewSvr',method:'AwardTaskPrize',
+                param:{actID:latest._actID,TaskID:latest.ID}
             });
-            const req = response.req_0;
-            const result = req && req.data;
-            if (response.code === 0 && req && req.code === 0 && result && result.retCode === 0) {
-                completed++;
-                if (result.bAwardPrize) claimed += Number(result.awardValue || 0);
-            } else {
-                failed++;
-                remaining.push(item);
-            }
         } catch (e) {
-            failed++;
-            remaining.push(item);
+            if (e.kind === 'stop' || e.kind === 'later') throw e;
+            stats.unknown.add(key);
+            qlog('待核实', label + '：' + errText(e) + '，本轮不重试');
+            continue;
         }
+        let result;
+        try { result = decode(reply,true); }
+        catch (e) { problemAt(stats,'领奖 ' + label,e); continue; }
+        const status = result.taskStatusInfo || {};
+        const amount = number(result.awardValue);
+        const advanced = number(status.State) === 3 || (number(status.TaskFinishTime) !== null && number(latest.TaskFinishTime) !== null && number(status.TaskFinishTime) > number(latest.TaskFinishTime));
+        if (!(amount > 0 || result.bAwardPrize === true || advanced)) {
+            stats.unknown.add(key);
+            qlog('待核实',label + '：回执未确认发奖，本轮不重试');
+            continue;
+        }
+        stats.paid.add(key);
+        if (amount > 0) stats.coins += amount;
+        if (amount === null) stats.noAmount++;
+        Object.assign(latest,status);
+        qlog('领奖',label + (amount > 0 ? '：回执 +' + amount + ' 金币' : '：已确认领取，未计金币'));
     }
-    write(QV, remaining.slice(-30));
-    return "视频：处理 " + completed + " 条" + (claimed ? "，补领 " + claimed + " 金币" : "，原奖励已入账") + (failed ? "，保留 " + failed + " 条待重试" : "");
-}
-
-async function runLottery(data) {
-    const play = { Param: 1, Playid: "PR-Lottery-20240408-33489273491" };
-    const signText = await dailySign(data, "Z156KEu");
-    let draws = 0, coins = 0;
-    const prizes = [];
-    for (let i = 0; i < 100; i++) {
-        const info = await appPost(data, "GetCoinUserInfo", {
-            module: "music.actCenter.CoinLotterySvr",
-            method: "GetCoinUserInfo",
-            param: play
-        }, { mesh: "DevopsLiaoyu" });
-        const remain = Number(info.req_0 && info.req_0.data && info.req_0.data.lotteryRemain || 0);
-        qlog("抽奖", "剩余次数 " + remain);
-        if (!remain) break;
-        const response = await appPost(data, "UserCoinLottery", {
-            module: "music.actCenter.CoinLotterySvr",
-            method: "UserCoinLottery",
-            param: play
-        }, { mesh: "DevopsLiaoyu" });
-        const result = response.req_0 && response.req_0.data;
-        if (!result || result.ret !== 0) throw new Error("抽奖接口未确认成功");
-        draws++;
+    for (const src of touched) {
+        if (remaining() < 4500) break;
         try {
-            const gift = JSON.parse(result.lotteryGift || "{}");
-            for (const item of gift.results || []) {
-                const name = item.info && item.info.prizeName || "未知奖励";
-                const num = Number(item.num || 1);
-                prizes.push(name + "×" + num);
-                qlog("抽奖", "获得 " + name + "×" + num);
-                if (/金币/.test(name)) {
-                    const value = Number((name.match(/\d+/) || [])[0] || item.info && item.info.prizeNum || 0);
-                    coins += value * num;
+            const group = await scan(data,src,stats);
+            for (const [k,t] of group) {
+                if (stats.unknown.has(k) && classify(t) === 'done') {
+                    stats.unknown.delete(k); stats.reconciled++;
+                    qlog('核对',taskTitle(t) + '：已是完成状态，无金额回执，不计入本轮金币');
                 }
             }
-        } catch (e) {
-            qlog("抽奖", "奖品解析失败，但服务端已接受本次抽取");
-        }
+        } catch (e) { problemAt(stats,'领奖后复查 ' + src.label,e); }
     }
-    return { draws, coins, text: "抽奖：" + signText + "，抽取 " + draws + " 次" + (prizes.length ? "，" + prizes.slice(0, 5).join("、") : "") };
 }
 
 async function coinBalance(data) {
-    try {
-        const response = await appPost(data, "QueryWithdrawTierInfo", {
-            module: "music.adsEarning.PointWithdrawSvr",
-            method: "QueryWithdrawTierInfo",
-            param: { placeholder: "" }
-        });
-        const balance = response.req_0 && response.req_0.data && response.req_0.data.pointBalance;
-        if (typeof balance === "number") return balance;
-    } catch (e) {
-        qlog("余额", "查询失败：" + errText(e));
+    const result = decode(await appPost(data,'QueryWithdrawTierInfo',{
+        module:'music.adsEarning.PointWithdrawSvr',method:'QueryWithdrawTierInfo',param:{placeholder:''}
+    }), false);
+    const balance = number(result.pointBalance);
+    if (balance === null || balance < 0) throw problem('余额字段缺失');
+    return balance;
+}
+
+function summarize(stats) {
+    const counts = {ready:0,pending:0,inactive:0,done:0,video:0,timer:0,excluded:0,tier:0};
+    const tiers = new Map();
+    for (const [k,t] of stats.tasks) {
+        const kind = stats.paid.has(k) ? 'done' : classify(t);
+        if (tier(t)) {
+            const group = tiers.get(t._actID) || {progress:0,total:0};
+            group.progress = Math.max(group.progress, number(t.Progress) || 0);
+            group.total = Math.max(group.total, number(t.TargetNum) || 0);
+            tiers.set(t._actID,group);
+            if (kind !== 'ready') continue;
+        }
+        if (kind === 'ready' && stats.tried.has(k)) continue;
+        counts[kind]++;
     }
-    return null;
+    const parts = ['任务领奖 ' + stats.paid.size + ' 次，回执 +' + stats.coins + ' 金币'];
+    if (stats.noAmount) parts.push('其中 ' + stats.noAmount + ' 次未提供金额');
+    if (stats.balance !== null) parts.push('余额 ' + stats.balance);
+    if (stats.tasks.size) {
+        parts.push('待完成 ' + counts.pending + ' · 待计时 ' + counts.timer + ' · 其他视频 ' + counts.video);
+        for (const g of tiers.values()) if (g.total) parts.push('累计视频 ' + g.progress + '/' + g.total);
+        qlog('状态', '已完成/已领（不含累计视频）' + counts.done + ' · 未开放或状态未知 ' + counts.inactive + ' · 已排除 ' + counts.excluded);
+    }
+    if (counts.ready) parts.push('留待下轮复查 ' + counts.ready + ' 项');
+    if (stats.reconciled) parts.push('另 ' + stats.reconciled + ' 项已完成，未计金额');
+    if (stats.unknown.size) parts.push('发奖待核实 ' + stats.unknown.size + ' 项');
+    if (stats.draws) parts.push('抽奖 ' + stats.draws + ' 次 ' + stats.gifts.slice(0,4).join('、'));
+    parts.push(...stats.daily);
+    if (stats.later) parts.push(stats.later);
+    if (stats.issues.length) parts.push('异常 ' + stats.issues.length + ' 项：' + stats.issues.slice(0,3).join('；'));
+    qlog('汇总',parts.join(' ｜ '));
+    if (stats.first || stats.paid.size || stats.draws || stats.daily.length || stats.issues.length || stats.unknown.size || stats.reconciled || stats.later) {
+        $notify('QQ音乐 · ' + VERSION, parts[0], parts.slice(1).join('\n'));
+    }
+}
+
+function today(value) {
+    if (value === day) return true;
+    const now = new Date();
+    return now.getTimezoneOffset() === -480 && value === now.toDateString();
 }
 
 async function run() {
     const data = read(QK, null);
     if (!data || !data.uin || !data.authst) {
-        $notify("QQ音乐", "尚未获取凭证", "重新加载重写后，打开一次金币签到页");
+        $notify('QQ音乐 · ' + VERSION,'没有本机登录状态','更新并开启 QQ 音乐重写，重开 App 进入金币签到页一次');
         return;
     }
-    const lock = Number($prefs.valueForKey("qqmusic_qx_lock") || 0);
-    if (Date.now() - lock < 25 * 60000) return;
-    $prefs.setValueForKey(String(Date.now()), "qqmusic_qx_lock");
-    qlog("运行", "任务启动");
-    const messages = [];
-    const today = new Date().toDateString();
-    const first = data.last_daily !== today;
-    let lottery = null;
+    started = Date.now(); day = businessDay();
+    const since = started - Number($prefs.valueForKey(LOCK) || 0);
+    if (since >= 0 && since < 120000) { qlog('跳过','上一轮还在运行'); return; }
+    lease = String(started);
+    if ($prefs.setValueForKey(lease,LOCK) === false) throw problem('无法保存运行锁');
+    const stats = {first:!today(data.last_daily),daily:[],tasks:new Map(),tried:new Set(),paid:new Set(),unknown:new Set(),coins:0,noAmount:0,draws:0,gifts:[],issues:[],reconciled:0,balance:null,later:''};
     try {
-        if (first) {
-            const renewal = await refreshKey(data);
-            messages.push(renewal.ok ? "续期成功" + (renewal.days ? "，约 " + renewal.days + " 天有效" : "") : "续期未完成：" + renewal.message);
-            if (!renewal.ok && /1000|1044/.test(renewal.message)) throw new Error("续期材料已失效，请重开签到页");
-            messages.push(await dailySign(data));
-            data.last_daily = today;
-            data.attempted = {};
+        qlog('运行','v' + VERSION + ' · 只领取可领任务 · 间隔 2 秒');
+        await pause('本轮启动');
+        guard(data);
+        if (stats.first && !today(data.last_refresh_day)) {
+            try {
+                const renew = await refreshKey(data);
+                if (!renew.ok) stats.daily.push('续期未完成，使用当前登录状态查询');
+                else storeDay(data,'last_refresh_day');
+            } catch (e) { problemAt(stats,'续期',e); }
         }
-        if (first || data.lottery_daily !== today) {
-            lottery = await runLottery(data);
-            messages.push(lottery.text);
-            data.lottery_daily = today;
+        if (stats.first) {
+            try {
+                stats.daily.push(await dailySign(data));
+                storeDay(data,'last_daily');
+            } catch (e) { problemAt(stats,'签到',e); }
         }
-        const stats = await completeAllTasks(data);
-        if (lottery) stats.coins += lottery.coins;
-        const balance = await coinBalance(data);
-        write(QK, data);
-        messages.push("任务：视频 " + stats.videos + " 条，领奖 " + stats.awards + " 次，+" + stats.coins + " 金币");
-        if (stats.waiting) messages.push("定时等待 " + stats.waiting + " 项");
-        if (stats.failed.length) messages.push("未完成：" + stats.failed.slice(0, 8).join("；") + (stats.failed.length > 8 ? "；另 " + (stats.failed.length - 8) + " 项" : ""));
-        if (!stats.failed.length) messages.push("本轮任务已处理");
-        qlog("汇总", "视频 " + stats.videos + " 条，领奖 " + stats.awards + " 次，金币 +" + stats.coins + "，余额 " + (balance === null ? "未知" : balance) + "，失败 " + stats.failed.length + " 项");
-        if (first || lottery || stats.reports || stats.awards || stats.failed.length) $notify("QQ音乐", "本轮 +" + stats.coins + " 金币｜视频 " + stats.videos + " 条", "当前余额：" + (balance === null ? "查询失败" : balance + " 金币") + "\n" + messages.join("\n"));
+        try { await completeAllTasks(data,stats); }
+        catch (e) { problemAt(stats,'任务列表',e); }
+        if (!today(data.lottery_daily)) {
+            try { await lottery(data,stats); }
+            catch (e) { problemAt(stats,'抽奖',e); }
+        }
+        if (remaining() > 1800) {
+            try { stats.balance = await coinBalance(data); }
+            catch (e) { problemAt(stats,'余额',e); }
+        }
     } catch (e) {
-        qlog("失败", errText(e));
-        throw new Error(messages.join("；") + "；" + errText(e));
+        if (e.kind === 'later') stats.later = errText(e);
+        else { stats.issues.push(errText(e)); qlog('停止',errText(e)); }
     } finally {
-        qlog("运行", "任务结束");
-        $prefs.removeValueForKey("qqmusic_qx_lock");
+        try { summarize(stats); qlog('运行','任务结束'); }
+        finally { if (String($prefs.valueForKey(LOCK)) === lease) $prefs.removeValueForKey(LOCK); }
     }
 }
 
@@ -864,12 +705,11 @@ function zzcSign(payload) {
     return ("zzc" + one + bytesToBase64(bytes).replace(/[\\/+=]/g, "") + two).toLowerCase();
 }
 
-if (typeof $request !== "undefined") {
-    capture().catch(e => console.log("[QQMusic] capture error: " + e)).finally(() => $done({}));
+if (typeof $request !== 'undefined') {
+    capture().catch(() => console.log('[QQMusic] 本机登录状态未更新')).finally(() => $done({}));
 } else {
     run().catch(e => {
-        console.log("[QQMusic] task error: " + e);
-        qlog("失败", errText(e));
-        $notify("QQ音乐", "任务未完成", errText(e));
+        qlog('异常',errText(e));
+        $notify('QQ音乐 · ' + VERSION, '本轮中止', errText(e));
     }).finally(() => $done());
 }

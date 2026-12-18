@@ -1,8 +1,7 @@
-#!name = QQ音乐 签到与全部金币任务
+#!name = QQ音乐 签到与金币领奖
 #!author = TG@ZenMoFiShi
-#!update = 2026-12-17
+#!update = 2026-12-19
 
-^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?.*_webcgikey=(?:GetSignInSummary|TaskActDataReport).* url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
-^https:\/\/tmead\.y\.qq\.com\/maproxy\/getInfo url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js
+^https:\/\/u6\.y\.qq\.com\/cgi-bin\/musics\.fcg\?(?:[^&]*&)*_webcgikey=GetSignInSummary(?:_[A-Za-z0-9_]+)?(?:&|$) url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/qqmusic.js?v=2.0.0
 
-hostname = u6.y.qq.com, tmead.y.qq.com
+hostname = u6.y.qq.com
