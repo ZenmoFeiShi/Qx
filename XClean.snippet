@@ -1,0 +1,9 @@
+#!name = XClean
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-18
+
+^https?:\/\/x\.com\/i\/api\/graphql\/[^\/]+\/(HomeTimeline|HomeLatestTimeline|TweetDetail|UserTweets|UserTweetsAndReplies|UserMedia|UserOriginalsTimeline|UserRepliesTimeline|UserRepostsTimeline|UserPhotoTimeline|UserVideoTimeline|UserHighlightsTweets|UserArticlesTweets|UserSuperFollowTweets|UserLiveTimeline|SearchTimeline|ListLatestTweetsTimeline|ListRankedTweetsTimeline|CommunityTweetsTimeline|ExplorePage|GenericTimelineById|Bookmarks|BookmarkFolderTimeline|Likes) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/XClean.js
+^https:\/\/x\.com\/(?!i\/api\/|sw\.js|manifest\.json) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/XClean.js
+^https:\/\/abs\.twimg\.com\/x-web\/xchat\/embed\/(?:[a-f0-9]{40}\/)?assets\/isStringUnion-[A-Za-z0-9_-]+\.js(?:\?[^#]*)?$ url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/XClean.js
+
+hostname = x.com, abs.twimg.com
