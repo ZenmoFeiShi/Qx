@@ -1,20 +1,20 @@
-//2026/12/15  21:45
+//2026/12/18  15:28
 /*
 @Name：皖小能与芜湖充换电自动签到（自动获取与刷新 CK）
 @Author：TG@ZenMoFiShi
 [rewrite_local]
-^https:\/\/ahzhyy\.ahcce\.com\/api\/+recharge-(mini-program\/mt|mobile\/app)\/auth\/(appletLogin|token|appAuth) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wxnwhchd.js
-^https:\/\/ahzhyy\.ahcce\.com\/api\/+recharge-(mini-program\/mt|mobile\/app)\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wxnwhchd.js
+^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(mini-program\/mt|mobile\/app)\/auth\/(appletLogin|token|appAuth) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wxnwhchd.js
+^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(mini-program\/mt|mobile\/app)\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wxnwhchd.js
 
 [task_local]
 35 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wxnwhchd.js, tag=皖小能与芜湖充换电每日签到, require-devices=18784FD7C73A, enabled=true
 
 [MITM]
-hostname = ahzhyy.ahcce.com
+hostname = ahzhyy-xcx.ahcce.com, ahzhyy.ahcce.com
 
 */
 
-const WXN_HOST = "https://ahzhyy.ahcce.com";
+const WXN_HOST = "https://ahzhyy-xcx.ahcce.com";
 const WXN_SM4_KEY = "1E5A3925017B5845DF475B030CC393AA";
 const WXN_SM4_IV = "AEC619E4D414A505BA56488343AD0407";
 const WXN_SALT = "DaG+ptpzB542IHnoqQtvbg==";
@@ -27,7 +27,7 @@ const WXN_PROFILES = {
         name: "芜湖充换电",
         appId: "wxeae7a544ba694d1f",
         appSecret: "e9995a7103307eb5263e5f87393d2c7b",
-        apiBase: WXN_HOST + "/api/recharge-mini-program/mt",
+        apiBase: WXN_HOST + "/recharge-mini-program/mt",
         routeBase: "/recharge-mini-program/mt",
         signBase: "/shopVipLevel",
         store: "wxn_qx_state_v1",
@@ -40,7 +40,7 @@ const WXN_PROFILES = {
         name: "皖小能",
         appId: "wx59a2ef1d6b61ab30",
         appSecret: "",
-        apiBase: WXN_HOST + "/api/recharge-mobile/app",
+        apiBase: WXN_HOST + "/recharge-mobile/app",
         routeBase: "/recharge-mobile/app",
         signBase: "/shopVip",
         store: "wxnm_qx_state_v1",
@@ -335,6 +335,10 @@ function wxnSave(profile, state) {
     $prefs.setValueForKey(JSON.stringify(state), p.store);
 }
 
+function wxnIsApiUrl(url) {
+    return /^https:\/\/(?:ahzhyy|ahzhyy-xcx)\.ahcce\.com\/(?:api\/+)?recharge-(?:mini-program\/mt|mobile\/app)\//.test(String(url || ""));
+}
+
 function wxnProfileByUrl(url) {
     const u = String(url || "");
     if (u.indexOf("/recharge-mini-program/mt") >= 0) return WXN_PROFILES.whchd;
@@ -605,7 +609,7 @@ async function wxnTaskRun() {
 
 function wxnCaptureRequest() {
     const url = String(($request && $request.url) || "");
-    if (url.indexOf("ahzhyy.ahcce.com") < 0) return;
+    if (!wxnIsApiUrl(url)) return;
     const headers = ($request && $request.headers) || {};
     const profile = wxnDetectProfile(url, headers);
     if (!profile) return;
@@ -639,7 +643,7 @@ function wxnCaptureRequest() {
 
 function wxnCaptureResponse() {
     const url = String(($request && $request.url) || ($response && $response.url) || "");
-    if (url.indexOf("ahzhyy.ahcce.com") < 0) return;
+    if (!wxnIsApiUrl(url)) return;
     const path = url.split("?")[0];
     if (!/\/auth\/(appletLogin|token|appAuth)$/.test(path)) return;
     const headers = ($request && $request.headers) || {};
