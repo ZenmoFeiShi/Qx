@@ -2,14 +2,14 @@
 /*
 @Name：美的服务签到（自动获取与刷新 CK）
 @Author：TG@ZenMoFiShi
-@Version：1.0.0
+@Version：1.0.1
 [rewrite_local]
-^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.0
-^https:\/\/mcsp\.midea\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.0
-^https:\/\/mcsp-api\.midea\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.0
+^https:\/\/mcsp\.midea\.com\/api\/cms_bff\/mcsp-uc-mvip-bff\/app\/login\/wx\/mini\/getLoginInfo\.do url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.1
+^https:\/\/mcsp\.midea\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.1
+^https:\/\/mcsp-api\.midea\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.1
 
 [task_local]
-10 9 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.0, tag=美的服务签到, require-devices=18784FD7C73A, enabled=true
+10 9 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/midea.js?v=1.0.1, tag=美的服务签到, require-devices=18784FD7C73A, enabled=true
 
 [MITM]
 hostname = mcsp.midea.com, mcsp-api.midea.com
@@ -99,15 +99,6 @@ function mdAuthFail(json) {
     return code === "40302" || code === "401" || /登录.*(过期|失效)|未登录|重新登录|请登录/.test(msg);
 }
 
-function mdExpireNote(st) {
-    if (!st.expireAt) return "";
-    const left = Number(st.expireAt) - Date.now();
-    if (!isFinite(left)) return "";
-    if (left <= 0) return "登录态已过期，请打开微信「美的服务」小程序进入会员中心一次以自动刷新 CK";
-    if (left <= 3 * 86400000) return "登录态将在 " + Math.ceil(left / 86400000) + " 天后过期，届时打开一次小程序会自动刷新 CK";
-    return "";
-}
-
 function mdCaptureLogin() {
     const url = String(($request && $request.url) || ($response && $response.url) || "");
     if (url && url.indexOf("/app/login/wx/mini/getLoginInfo.do") < 0) return;
@@ -123,13 +114,20 @@ function mdCaptureLogin() {
     st.token = token;
     if (data.openId) st.openId = String(data.openId);
     if (data.unionId) st.unionId = String(data.unionId);
+    if (data.uid) st.uid = String(data.uid);
+    if (data.c4aUid) st.c4aUid = String(data.c4aUid);
+    if (data.sukey) st.sukey = String(data.sukey);
+    if (data.ucRefreshToken) st.refreshToken = String(data.ucRefreshToken);
+    if (data.ucRefreshTokenExpireTime) {
+        const rexp = Number(data.ucRefreshTokenExpireTime);
+        if (isFinite(rexp) && rexp > 0) st.refreshExpireAt = rexp > 1e12 ? rexp : rexp * 1000;
+    }
     if (isFinite(expRaw) && expRaw > 0) st.expireAt = expRaw > 1e12 ? expRaw : expRaw * 1000;
     st.updatedAt = Date.now();
-    st.expireWarnDate = "";
     mdSave(st);
     if (token !== old) {
-        mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位，有效期至 " + (st.expireAt ? mdDayText(st.expireAt) : "未知") + "）");
-        mdNotify(old ? "CK 已自动刷新" : "CK 获取成功", "登录态已更新，每日自动签到");
+        mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位）");
+        if (!old) mdNotify("CK 获取成功", "登录态已保存，每日自动签到");
     }
 }
 
@@ -145,10 +143,9 @@ function mdCaptureRequest(req) {
     st.token = token;
     st.updatedAt = Date.now();
     st.expireAt = 0;
-    st.expireWarnDate = "";
     mdSave(st);
     mdLog((old ? "CK 已自动刷新" : "CK 获取成功") + "（" + token.length + " 位）");
-    mdNotify(old ? "CK 已自动刷新" : "CK 获取成功", "登录态已更新，每日自动签到");
+    if (!old) mdNotify("CK 获取成功", "登录态已保存，每日自动签到");
 }
 
 function mdPost(url, payload, st) {
@@ -251,10 +248,36 @@ function mdSummary(info) {
     return lines.join("\n");
 }
 
+async function mdRefreshToken(st) {
+    const uid = String(st.uid || st.c4aUid || "");
+    const key = String(st.refreshToken || st.sukey || "");
+    if (!uid || !key) return false;
+    try {
+        const res = await mdPost("https://mcsp.midea.com/api/cms_bff/mcsp-uc-mvip-bff/app/login/refreshUcToken.do", {
+            uid: uid,
+            suKey: key,
+            platformType: st.platformType || "WX_MVIP_MINI"
+        }, st);
+        const data = (res.json && res.json.data) || {};
+        const token = String(data.ucAccessToken || "").trim();
+        if (!token) return false;
+        st.token = token;
+        if (data.uid) st.uid = String(data.uid);
+        if (data.sukey) st.sukey = String(data.sukey);
+        if (data.ucRefreshToken) st.refreshToken = String(data.ucRefreshToken);
+        const exp = Number(data.ucAccessTokenExpireTime);
+        if (isFinite(exp) && exp > 0) st.expireAt = exp > 1e12 ? exp : exp * 1000;
+        st.updatedAt = Date.now();
+        mdSave(st);
+        mdLog("CK 已自动刷新");
+        return true;
+    } catch (e) {
+        mdLog("CK 自动刷新失败：" + mdError(e));
+        return false;
+    }
+}
+
 function mdHandleExpired(st) {
-    const text = "登录态已失效，请打开微信「美的服务」小程序进入会员中心一次；重新登录后会自动获取并刷新 CK";
-    mdLog(text);
-    mdNotify("CK 已失效", text);
     st.lastRunDate = mdDateKey();
     st.lastResult = "expired";
     mdSave(st);
@@ -263,33 +286,44 @@ function mdHandleExpired(st) {
 async function mdTask() {
     const st = mdLoad();
     if (!st.token) {
-        mdNotify("未获取到 CK", "请打开微信「美的服务」小程序，进入「会员中心」并登录一次，脚本会自动保存登录态");
+        mdLog("未获取到 CK，等待小程序登录后自动捕获");
         return;
     }
     const day = mdDateKey();
-    mdLog("开始：token 长度=" + String(st.token).length + "，CK 有效期=" + (st.expireAt ? mdDayText(st.expireAt) : "未知"));
+    mdLog("开始：token 长度=" + String(st.token).length);
 
-    let initRes;
-    try {
-        initRes = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
-    } catch (e) {
-        mdNotify("签到失败", "网络请求失败：" + mdError(e));
-        return;
+    let initRes = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+            initRes = await mdPost(MD_INIT_URL, mdInitPayload(st), st);
+        } catch (e) {
+            mdNotify("签到失败", "网络请求失败：" + mdError(e));
+            return;
+        }
+        mdLog("initData HTTP=" + initRes.status + " body=" + String(initRes.body || "").slice(0, 200));
+        if (mdAuthFail(initRes.json)) {
+            if (attempt === 0 && await mdRefreshToken(st)) continue;
+            mdLog("CK 已失效，自动刷新不可用");
+            mdHandleExpired(st);
+            return;
+        }
+        if (!initRes.json || mdCode(initRes.json) !== "000000") {
+            mdNotify("签到失败", (mdCode(initRes.json) ? "错误码：" + mdCode(initRes.json) + "\n" : "") + (mdMsg(initRes.json) || ("HTTP " + initRes.status)));
+            return;
+        }
+        if (!mdParseInit(initRes.json).isLoad) {
+            if (attempt === 0 && await mdRefreshToken(st)) continue;
+            mdLog("CK 已失效，自动刷新不可用");
+            mdHandleExpired(st);
+            return;
+        }
+        break;
     }
-    mdLog("initData HTTP=" + initRes.status + " body=" + String(initRes.body || "").slice(0, 200));
 
-    if (mdAuthFail(initRes.json)) { mdHandleExpired(st); return; }
-    if (!initRes.json || mdCode(initRes.json) !== "000000") {
-        mdNotify("签到失败", (mdCode(initRes.json) ? "错误码：" + mdCode(initRes.json) + "\n" : "") + (mdMsg(initRes.json) || ("HTTP " + initRes.status)));
-        return;
-    }
     const before = mdParseInit(initRes.json);
     mdLog("状态：isLoad=" + before.isLoad + "，今日 signStatus=" + before.status + "，积分=" + before.total + "，已签到=" + before.signed);
-    if (!before.isLoad) { mdHandleExpired(st); return; }
-
     if (before.signed) {
-        const lines = [mdSummary(before), mdExpireNote(st)].filter(Boolean).join("\n") || "明日可继续签到";
-        mdNotify("今日已签到", lines);
+        mdNotify("今日已签到", mdSummary(before) || "明日可继续签到");
         st.lastRunDate = day;
         st.lastResult = "signed";
         mdSave(st);
@@ -307,7 +341,22 @@ async function mdTask() {
     }
     mdLog("sign HTTP=" + signRes.status + " body=" + String(signRes.body || "").slice(0, 200));
 
-    if (mdAuthFail(signRes.json)) { mdHandleExpired(st); return; }
+    if (mdAuthFail(signRes.json)) {
+        if (await mdRefreshToken(st)) {
+            try {
+                signRes = await mdPost(MD_SIGN_URL, {
+                    restParams: { gameId: MD_GAME_ID, actvId: MD_ACTV_ID, rootCode: MD_ROOT_CODE, appCode: MD_APP_CODE }
+                }, st);
+            } catch (e) {
+                mdNotify("签到失败", "签到请求失败：" + mdError(e));
+                return;
+            }
+        } else {
+            mdLog("CK 已失效，自动刷新不可用");
+            mdHandleExpired(st);
+            return;
+        }
+    }
     if (!signRes.json || mdCode(signRes.json) !== "000000") {
         mdNotify("签到失败", (mdCode(signRes.json) ? "错误码：" + mdCode(signRes.json) + "\n" : "") + (mdMsg(signRes.json) || ("HTTP " + signRes.status)));
         return;
@@ -315,7 +364,7 @@ async function mdTask() {
     const sd = signRes.json.data && typeof signRes.json.data === "object" ? signRes.json.data : {};
     if (sd.result !== true) {
         const tip = String(sd.tips || mdMsg(signRes.json) || "").trim();
-        mdNotify("今日未签到成功", tip ? "服务器返回：" + tip : "服务器未返回成功，请打开小程序确认");
+        mdNotify("今日未签到成功", tip ? "服务器返回：" + tip : "服务器未返回成功，请稍后再试");
         st.lastRunDate = day;
         st.lastResult = "fail";
         mdSave(st);
@@ -338,8 +387,6 @@ async function mdTask() {
     if (sd.consecutiveDays !== undefined && sd.consecutiveDays !== null) lines.push("连续签到：" + sd.consecutiveDays + " 天");
     if (after && after.total !== null) lines.push("当前积分：" + after.total);
     if (after && after.days !== null) lines.push("已签到：" + after.days + " 天");
-    const note = mdExpireNote(st);
-    if (note) lines.push(note);
     mdNotify("签到成功", lines.join("\n") || "签到完成");
 
     st.lastRunDate = day;
