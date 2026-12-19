@@ -88,6 +88,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 美团 App 12.67.403 | [MT.snippet](MT.snippet) · [MT.js](MT.js) | 隐藏底栏「视频 / 小团」，净化购物车推荐流与横幅、开屏图与搜索热词 |
 | 拼多多 8.29.0 | [Pinduoduo.snippet](Pinduoduo.snippet) · [Pinduoduo.js](Pinduoduo.js) | 底栏精简为首页 / 聊天 / 我的，净化弹窗与推荐 |
 | 今日水印相机 | [xhey-ad-clean.snippet](xhey-ad-clean.snippet) · [xhey-ad-clean.js](xhey-ad-clean.js) | 3.0.186 广告开关关闭 + TopOn / 百度 / 快手等广告请求拦截 |
+| 中国移动 App | [cmcc-ad-clean.snippet](cmcc-ad-clean.snippet) · [cmcc-ad-clean.js](cmcc-ad-clean.js) | 去除开屏广告、首页弹窗与悬浮广告、推荐区块，精简底部导航与我的页，清除红点角标、推送、Toast 与搜索热词 |
 | 什么值得买 | [Smzdm.snippet](Smzdm.snippet) | 广告拦截、开屏 loading、好价列表横幅与挂件净化 |
 | 顺丰 | [SF.snippet](SF.snippet) | 视频标签、积分商城推荐、信息流广告与推荐净化 |
 | 途虎养车 | [TH.snippet](TH.snippet) | 营销弹窗、横幅、超级会员、推荐与搜索热词净化 |
@@ -123,6 +124,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-19` 新增 [cmcc-ad-clean.snippet](cmcc-ad-clean.snippet) 与 [cmcc-ad-clean.js](cmcc-ad-clean.js)，中国移动 App 净化：去除开屏广告、首页弹窗与悬浮广告、推荐区块，精简底部导航与我的页，清除红点角标、推送、Toast 与搜索热词
 - `2026-12-19` 更新 [QQ 音乐 2.0.1](qqmusic.js) · [重写](docs/qx/qqmusic.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.0.1#rule/qqmusic)：移除引发 `100002` 的两组无效活动查询。累计视频进度缺失时显示「未知」，不再当作 0；保留 2 秒间隔。
 - `2026-12-19` 更新 [QQ 音乐 2.0.0](qqmusic.js) · [重写](docs/qx/qqmusic.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/#rule/qqmusic)：每轮启动和每次签到、领奖、抽奖前等待 2 秒。只领可领取的奖励，未达标不再报错；同轮去重，累计视频合并展示。旧用户请同时更新重写与定时任务地址，勿重复添加。
 - `2026-12-18` 更新 [XClean.js](XClean.js) 至 1.3.0，X 自动翻译恢复：无原生翻译按钮的帖子复用当前页面请求头调用官方 Grok 翻译，译文显示在原文下方（仅内存复用，只发往 X 官方接口）
