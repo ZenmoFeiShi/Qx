@@ -68,6 +68,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 老娘舅中式快餐 | [laoniangjiu.js](laoniangjiu.js) | 小程序每日签到与积分商城查询，自动获取 CK |
 | 拼多多 | [pdddk.js](pdddk.js) · [重写](docs/qx/pdddk.snippet) | 每日打卡，自动获取与刷新 CK |
 | 美的服务 | [midea.js](midea.js) · [重写](docs/qx/midea.snippet) | 美的服务小程序每日签到，自动获取与刷新 CK |
+| 悦马星空 | [ymxk.js](ymxk.js) · [重写](docs/qx/ymxk.snippet) | 悦马星空（长安马自达）小程序签到，自动获取与刷新 CK |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -126,6 +127,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-21` 新增 [悦马星空](ymxk.js) · [重写](docs/qx/ymxk.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/ymxk)：悦马星空（长安马自达）小程序每日签到，自动获取 CK 并在失效时自动刷新。
 - `2026-12-20` 更新 [美的服务签到](midea.js) · [重写](docs/qx/midea.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/midea) 至 1.0.1：移除 CK 到期提醒，CK 更新改为静默捕获；签到前自动尝试用可用刷新凭证续期。
 - `2026-12-20` 新增 [美的服务签到](midea.js) · [重写](docs/qx/midea.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/midea)：美的服务小程序每日自动签到，进入会员中心一次自动获取或刷新 CK。
 - `2026-12-19` 新增 [拼多多打卡](pdddk.js) · [重写](docs/qx/pdddk.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/pdddk)：每日自动打卡，进入百亿补贴会员打卡页一次自动获取或刷新 CK。

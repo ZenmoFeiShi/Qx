@@ -1,0 +1,10 @@
+#!name = 悦马星空 签到
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-21
+
+^https:\/\/appapi\.changan-mazda\.com\.cn\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ymxk.js?v=1.0.0
+^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/mobile\/mobileLogin(?:V2)? url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ymxk.js?v=1.0.0
+^https:\/\/appapi\.changan-mazda\.com\.cn\/api-auth\/oauth\/current\/user url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ymxk.js?v=1.0.0
+^https:\/\/appapi\.changan-mazda\.com\.cn\/api-user\/user\/usernameForWxV2 url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ymxk.js?v=1.0.0
+
+hostname = appapi.changan-mazda.com.cn
