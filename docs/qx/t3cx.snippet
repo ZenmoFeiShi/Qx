@@ -1,0 +1,8 @@
+#!name = T3打车 签到与福气任务
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-22
+
+^https:\/\/passenger\.t3go\.cn\/ url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/t3.js?v=1.0.0
+^https:\/\/passenger\.t3go\.cn\/cua-user-api-c\/api\/passenger\/v1\/wpn\/checkLogin url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/t3.js?v=1.0.0
+
+hostname = passenger.t3go.cn

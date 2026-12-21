@@ -69,6 +69,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 拼多多 | [pdddk.js](pdddk.js) · [重写](docs/qx/pdddk.snippet) | 每日打卡与消费券自动点亮，自动获取与刷新 CK |
 | 美的服务 | [midea.js](midea.js) · [重写](docs/qx/midea.snippet) | 美的服务小程序每日签到，自动获取与刷新 CK |
 | 悦马星空 | [ymxk.js](ymxk.js) · [重写](docs/qx/ymxk.snippet) | 悦马星空（长安马自达）小程序签到，自动获取与刷新 CK |
+| T3 打车 | [t3.js](t3.js) · [重写](docs/qx/t3cx.snippet) | T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK，提示福气余额与可兑商品 |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -127,6 +128,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-22` 新增 [T3 打车签到与福气任务](t3.js) · [重写](docs/qx/t3cx.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/t3cx)：T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK；结束后提示当前福气余额与可兑换商品（自动完成分享、浏览、关注公众号、开启推送与足迹任务）。
 - `2026-12-21` 更新 [拼多多打卡](pdddk.js) v1.2.0 · [重写](docs/qx/pdddk.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.2.0#rule/pdddk)：消费券自动点亮修复：接口补上 ETag 设备头（缺失会被判「设备限制 99」），只从消费券页捕获入口参数，打开过百亿补贴页即可自动获取；未返回点亮模块或缺少参数时会明确通知。
 - `2026-12-21` 新增 [悦马星空](ymxk.js) · [重写](docs/qx/ymxk.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/ymxk)：悦马星空（长安马自达）小程序每日签到，自动获取 CK 并在失效时自动刷新。
 - `2026-12-20` 更新 [美的服务签到](midea.js) · [重写](docs/qx/midea.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/midea) 至 1.0.1：移除 CK 到期提醒，CK 更新改为静默捕获；签到前自动尝试用可用刷新凭证续期。
