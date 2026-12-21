@@ -2,14 +2,14 @@
 /*
 @Name：拼多多打卡（自动获取 CK）
 @Author：TG@ZenMoFiShi
-@Version：1.1.0
+@Version：1.1.1
 [rewrite_local]
-^https:\/\/m\.pinduoduo\.net\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.0
-^https:\/\/api\.pinduoduo\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.0
-^https:\/\/mobile\.yangkeduo\.com\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.0
+^https:\/\/m\.pinduoduo\.net\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.1
+^https:\/\/api\.pinduoduo\.com\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.1
+^https:\/\/mobile\.yangkeduo\.com\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.1
 
 [task_local]
-18 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.0, tag=拼多多打卡, require-devices=18784FD7C73A, enabled=true
+18 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/pdddk.js?v=1.1.1, tag=拼多多打卡, require-devices=18784FD7C73A, enabled=true
 
 [MITM]
 hostname = m.pinduoduo.net, api.pinduoduo.com, mobile.yangkeduo.com
@@ -538,7 +538,7 @@ async function pddLightUpCron() {
         pddNotify("消费券点亮失败", "查询状态失败：" + pddError(e));
         return;
     }
-    pddLog("点亮状态=" + idx.status + "（" + (PDD_LIGHT_STATUS_TEXT[idx.status] || "未知") + "），进度=" + idx.cur + "/" + idx.target);
+    pddLog("点亮状态=" + idx.status + "（" + (PDD_LIGHT_STATUS_TEXT[idx.status] || "未知") + "），进度=" + idx.cur + "/" + idx.target + "，encrypt=" + (st.encryptAccessFrom ? "有" : "无"));
     if (idx.auth) {
         pddAuthFailed = true;
         return;
@@ -553,12 +553,24 @@ async function pddLightUpCron() {
         pddLog("点亮：今日已点亮");
         return;
     }
-    if (idx.target > 0 && idx.cur >= idx.target) {
-        pddLog("点亮：已集满 " + idx.cur + "/" + idx.target);
+    if (idx.status === 99) {
+        if (!st.encryptAccessFrom) {
+            pddNotify("消费券点亮缺少入口参数", "请打开拼多多 → 百亿补贴 → 消费券页一次，再运行任务");
+        } else {
+            pddLog("点亮：设备限制（99），跳过");
+        }
         return;
     }
     if (idx.status !== 20 && idx.status !== 23) {
-        pddLog("点亮：当前不可点亮（" + idx.status + " " + (PDD_LIGHT_STATUS_TEXT[idx.status] || "未知") + "），跳过");
+        if ([24, 26, 27, 40, 41].indexOf(idx.status) >= 0 && idx.target > 0 && idx.cur >= idx.target) {
+            pddLog("点亮：已集满 " + idx.cur + "/" + idx.target + "（" + (PDD_LIGHT_STATUS_TEXT[idx.status] || "未知") + "）");
+        } else {
+            pddLog("点亮：当前不可点亮（" + idx.status + " " + (PDD_LIGHT_STATUS_TEXT[idx.status] || "未知") + "），跳过");
+        }
+        return;
+    }
+    if (idx.target > 0 && idx.cur >= idx.target) {
+        pddLog("点亮：已集满 " + idx.cur + "/" + idx.target);
         return;
     }
 
