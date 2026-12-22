@@ -1,6 +1,6 @@
 /*
 @Author：TG@ZenMoFiShi
-@Version：1.1.0
+@Version：1.2.0
 */
 // YouTube response runtime: transport → content policy → lossless wire editing.
 /*
@@ -74,41 +74,17 @@ SOFTWARE.
     else handleApiResponse();
   }
   function handleCaptionTranslationResponse() {
-    let finished = false,
-      progress = null;
-    const finish = (result) => {
-      if (finished) return;
-      finished = true;
-      $done(result);
-    };
-    const output = (body) => body ? { bodyBytes: qxBodyBytes(textEncoder.encode(body)) } : {};
     try {
       if (!/[?&]ytqx_translate=zh-Hans(?:&|$)/.test($request.url) || Number($response.statusCode ?? $response.status) !== 200)
-        return finish({});
+        return $done({});
       const bytes = qxResponseBytes();
       const body = typeof $response.body === "string" ? $response.body : bytes?.length ? utf8.decode(bytes) : "";
-      if (!body) return finish({});
-      setTimeout(() => {
-        if (finished) return;
-        let partial = null;
-        try { partial = progress ? progress(true) : null; } catch {}
-        console.log("YouTube AI captions: deadline, cached progress retained");
-        finish(output(partial));
-      }, YT_CAPTION_TIMEOUT_MS);
-      ytCaptionTranslateBody(body, $request.url, () => !finished, (handler) => { progress = handler; }).then((translated) => {
-        if (!finished) finish(output(translated));
-      }, (error) => {
-        if (finished) return;
-        const code = error && error.code ? error.code : "translation_error";
-        ytCaptionAIStatus({ stage: "failed", code });
-        ytCaptionAINotify(code, 0, 0);
-        console.log("YouTube AI captions: " + code);
-        let partial = null;
-        try { partial = progress ? progress(true) : null; } catch {}
-        finish(output(partial));
-      });
+      if (!body) return $done({});
+      const served = ytCaptionServeFromCache(body, $request.url);
+      if (!served || !served.body) return $done({});
+      $done({ bodyBytes: qxBodyBytes(textEncoder.encode(served.body)) });
     } catch {
-      finish({});
+      $done({});
     }
   }
 
@@ -969,263 +945,76 @@ SOFTWARE.
     return video + ":" + (a >>> 0).toString(16) + ":" + (b >>> 0).toString(16) + ":" + body.length;
   }
   const YT_CAPTION_AI_STATUS_KEY = "YouTubeCaptionAIStatus";
-  const YT_CAPTION_TIMEOUT_MS = 20500;
-  const YT_CAPTION_BUDGET_MS = 19200;
-  const YT_STAY_SYS = "Translate the original field of each texts item into Simplified Chinese. Return only a JSON object with texts items containing the unchanged string id and a translation field. Omit the original field from your output.";
-  const YT_STAY_DEFAULT_PROVIDERS = [
-    { id: "baidu", api: "https://baidu-translate.maganmagfeca98008.workers.dev/v1/chat/completions", key: "bdcf_d3UTGRm-Y5_IAkT7WDt2hIGBsdZDNEHqRJfxKwLT4P8", model: "baidu-translate", batchSize: 35, maxChars: 2200, concurrency: 4, estMs: 8000, timeoutMs: 9500 },
-    { id: "glm", api: "https://para-fw-subtitles.maganmagfeca98008.workers.dev/v1/chat/completions", key: "fwpara_gasbglI3BxKx4Tt0Z5r2KPg3tWoFvo_PwtwXTxmjSyA", model: "GLM-4-Flash-250414", batchSize: 8, maxChars: 1000, concurrency: 8, estMs: 7200, timeoutMs: 9500 }
-  ];
-  function ytCaptionAIError(code) {
-    const error = new Error(code);
-    error.code = code;
-    return error;
-  }
-  function ytCaptionAIConfig() {
-    return { providers: YT_STAY_DEFAULT_PROVIDERS.map((p) => ({ ...p })) };
-  }
+  const YT_CAPTION_JOBS_KEY = "YouTubeCaptionJobsV1";
   function ytCaptionAIStatus(status) {
     try { $prefs.setValueForKey(JSON.stringify({ ...status, at: Date.now() }), YT_CAPTION_AI_STATUS_KEY); } catch {}
   }
-  function ytCaptionAINotify(code, done, total) {
+  function ytCaptionAINotifyBg(done, total) {
     const previous = readConfig("YouTubeCaptionAINotice");
-    if (previous && previous.code === code && Date.now() - previous.at < 300000) return;
+    if (previous && previous.code === "bg_pending" && Date.now() - previous.at < 300000) return;
     try {
-      $prefs.setValueForKey(JSON.stringify({ code, at: Date.now() }), "YouTubeCaptionAINotice");
-      const detail = /http_40[13]|_api_error|_http_404/.test(code) ? "翻译接口鉴权或额度异常，已自动切换可用通道。"
-        : /429/.test(code) ? "翻译接口限流；已完成译文已缓存，重播或重选字幕可继续。"
-        : "已完成部分已写入缓存，未完成部分暂用原文；重播或切换字幕轨道可继续补齐。";
-      $notify("YouTube 字幕翻译", total ? "已翻译 " + done + "/" + total + " 条" : "翻译未启动", detail);
+      $prefs.setValueForKey(JSON.stringify({ code: "bg_pending", at: Date.now() }), "YouTubeCaptionAINotice");
+      $notify("YouTube 字幕翻译", "已加入后台翻译（已缓存 " + done + "/" + total + " 条）", "长片在后台静默翻译，完成后会推送通知；届时重选一次「中文（简体，自动翻译）」字幕轨道即可显示全文。也可在 QX 任务列表手动运行「YouTube字幕后台翻译」立即加速。");
     } catch {}
   }
-  function ytCaptionStayParse(content, items) {
-    let s = String(content || "").trim();
-    const fence = s.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
-    if (fence) s = fence[1].trim();
-    const obj = JSON.parse(s);
-    const arr = Array.isArray(obj) ? obj : obj && (obj.texts || obj.data || obj.translations);
-    if (!Array.isArray(arr)) throw ytCaptionAIError("stay_rows_invalid");
-    const values = new Map();
-    const seen = new Set();
-    for (const x of arr) {
-      if (!x || typeof x !== "object" || Array.isArray(x)) continue;
-      const rawId = x.id != null ? x.id : (x.i != null ? x.i : "");
-      const idStr = String(rawId);
-      if (!/^[1-9]\d*$/.test(idStr)) continue;
-      const pos = Number(idStr) - 1;
-      if (pos < 0 || pos >= items.length || seen.has(pos)) continue;
-      seen.add(pos);
-      const rawText = x.translation != null ? x.translation : (x.t != null ? x.t : x.translatedText);
-      if (typeof rawText !== "string") continue;
-      const cleaned = ytCaptionPlainText(rawText);
-      if (!cleaned) continue;
-      const orig = items[pos][1];
-      const hasLatin = /[A-Za-z]{2,}/.test(orig);
-      if (hasLatin && cleaned.trim() === orig.trim() && !/[\u3400-\u9fff]/.test(cleaned)) continue;
-      values.set(items[pos][0], cleaned);
+  function ytCaptionCleanSourceURL(url) {
+    const hashIdx = url.indexOf("#");
+    const base = hashIdx === -1 ? url : url.slice(0, hashIdx);
+    const qIdx = base.indexOf("?");
+    if (qIdx === -1) return base;
+    const path = base.slice(0, qIdx);
+    const kept = [];
+    for (const part of base.slice(qIdx + 1).split("&")) {
+      if (!part) continue;
+      const k = decodeURIComponent(part.split("=")[0] || "");
+      if (k === "ytqx_translate") continue;
+      kept.push(part);
     }
-    if (!values.size) throw ytCaptionAIError("stay_empty");
-    return values;
+    return kept.length ? path + "?" + kept.join("&") : path;
   }
-  async function ytCaptionStayRequest(items, provider) {
-    const body = {
-      model: provider.model,
-      messages: [
-        { role: "system", content: YT_STAY_SYS },
-        { role: "user", content: JSON.stringify({ texts: items.map((it, i) => ({ id: String(i + 1), original: it[1] })) }) }
-      ],
-      response_format: { type: "json_object" },
-      max_tokens: 4096,
-      temperature: 0.2,
-      stream: false
-    };
-    let timer = null;
-    try {
-      const response = await Promise.race([
-        $task.fetch({
-          url: provider.api,
-          method: "POST",
-          headers: {
-            Authorization: "Bearer " + provider.key,
-            "Content-Type": "application/json",
-            "User-Agent": "Mozilla/5.0"
-          },
-          body: JSON.stringify(body),
-          opts: { redirection: true, "auto-cookie": false }
-        }),
-        new Promise((_, reject) => {
-          timer = setTimeout(() => reject(ytCaptionAIError(provider.id + "_timeout")), provider.timeoutMs || 9500);
-        })
-      ]);
-      const status = Number(response && (response.statusCode !== undefined ? response.statusCode : response.status));
-      const raw = typeof response?.body === "string" ? response.body : "";
-      if (status !== 200)
-        throw ytCaptionAIError(provider.id + "_http_" + (Number.isFinite(status) ? status : "err"));
-      let parsed;
-      try { parsed = JSON.parse(raw); }
-      catch { throw ytCaptionAIError(provider.id + "_json_invalid"); }
-      if (parsed && parsed.error) throw ytCaptionAIError(provider.id + "_api_error");
-      const content = parsed?.choices?.[0]?.message?.content;
-      if (typeof content !== "string" || !content.trim()) throw ytCaptionAIError(provider.id + "_empty");
-      return ytCaptionStayParse(content, items);
-    } finally {
-      if (timer) clearTimeout(timer);
-    }
-  }
-  async function ytCaptionTranslateBody(body, url, alive, onProgress) {
-    const startedAt = Date.now();
-    const hardEnd = startedAt + YT_CAPTION_BUDGET_MS;
-    const document = ytCaptionDocument(body);
-    if (!document || !document.texts || !document.texts.length) return null;
-    const config = ytCaptionAIConfig();
+  function ytCaptionServeFromCache(body, url) {
+    const doc = ytCaptionDocument(body);
+    if (!doc || !doc.texts || !doc.texts.length) return null;
     const key = "yt-sub-v3:" + ytCaptionCacheId(body, url);
+    const total = doc.texts.length;
     const cache = readConfig(YT_CAPTION_TRANSLATE_KEY);
     const entries = Array.isArray(cache?.entries) ? cache.entries : [];
     const saved = entries.find((entry) => entry && entry.key === key && typeof entry.at === "number" && entry.at <= Date.now() && Date.now() - entry.at < 86400000);
-    const translated = document.texts.map((_, i) => typeof saved?.translations?.[i] === "string" && saved.translations[i] ? saved.translations[i] : null);
-    const pending = new Map();
-    for (let i = 0; i < document.texts.length; i++) {
-      if (!translated[i] && document.texts[i].length <= 4000) pending.set(i, document.texts[i]);
-    }
-    const inFlight = new Set();
-    const inFlightByProvider = {};
-    const disabled = new Set();
-    const strikes = {};
-    const itemFails = new Map();
-    const usedProviders = new Set();
-    let cachedCount = -1, lastError = null, lastPersistAt = 0, lastStatusAt = 0;
-    const count = () => translated.filter((value) => typeof value === "string" && value.length).length;
-    const persist = (force) => {
-      const done = count();
+    const translated = doc.texts.map((_, i) => typeof saved?.translations?.[i] === "string" && saved.translations[i] ? saved.translations[i] : null);
+    const done = translated.filter((v) => typeof v === "string" && v.length).length;
+    try {
       const now = Date.now();
-      if (done === cachedCount || !done) return;
-      if (!force && now - lastPersistAt < 800) return;
-      lastPersistAt = now;
-      cachedCount = done;
-      try {
-        const recent = entries.filter((entry) => entry && entry.key !== key && typeof entry.at === "number" && entry.at <= Date.now() && Date.now() - entry.at < 86400000).slice(-2);
-        recent.push({ key, at: Date.now(), translations: translated.slice() });
-        let value = JSON.stringify({ entries: recent });
-        if (value.length > 220000) value = JSON.stringify({ entries: recent.slice(-1) });
-        if (value.length <= 220000) $prefs.setValueForKey(value, YT_CAPTION_TRANSLATE_KEY);
-      } catch {}
-    };
-    const render = () => document.render(translated.map((value, index) => value || document.texts[index]));
-    const modelLabel = () => usedProviders.size ? Array.from(usedProviders).join("+") : "baidu+glm";
-    const status = (stage, code = null) => {
-      lastStatusAt = Date.now();
-      ytCaptionAIStatus({ stage, code, model: modelLabel(), done: count(), total: document.texts.length });
-    };
-    const statusThrottled = (stage, code = null) => {
-      if (Date.now() - lastStatusAt >= 800) status(stage, code);
-    };
-    const progress = (timeout = false) => {
-      persist(true);
-      const done = count();
-      if (timeout && done < document.texts.length) {
-        status(done ? "partial" : "failed", "deadline");
-        ytCaptionAINotify("deadline", done, document.texts.length);
-      }
-      return done ? render() : null;
-    };
-    if (onProgress) onProgress(progress);
-    if (count() === document.texts.length) {
-      status("cached");
-      console.log("YouTube Stay captions: cached " + document.texts.length + "/" + document.texts.length);
-      return render();
-    }
-    status("translating");
-    const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-    const pullSlice = (p) => {
-      const slice = [];
-      let chars = 0;
-      for (const [idx, text] of pending) {
-        if (inFlight.has(idx)) continue;
-        if (slice.length && (slice.length >= (p.batchSize || 10) || chars + text.length > (p.maxChars || 1200))) break;
-        slice.push([idx, text]);
-        chars += text.length;
-      }
-      return slice;
-    };
-    const worker = async () => {
-      while (alive() && Date.now() < hardEnd) {
-        if (!pending.size) {
-          if (!inFlight.size) break;
-          await sleep(100);
-          continue;
-        }
-        const now = Date.now();
-        let chosen = null;
-        for (const p of config.providers) {
-          if (disabled.has(p.id)) continue;
-          if ((inFlightByProvider[p.id] || 0) >= (p.concurrency || 4)) continue;
-          const slice = pullSlice(p);
-          if (!slice.length) continue;
-          const est = Math.max(2500, Math.round((p.estMs || 7500) * slice.length / (p.batchSize || 10)));
-          if (now + est > hardEnd) continue;
-          chosen = { p, slice };
-          break;
-        }
-        if (!chosen) {
-          const anyEnabled = config.providers.some((p) => !disabled.has(p.id));
-          if (!anyEnabled || now + 600 >= hardEnd) break;
-          await sleep(150);
-          continue;
-        }
-        const p = chosen.p, slice = chosen.slice;
-        for (const [idx] of slice) inFlight.add(idx);
-        inFlightByProvider[p.id] = (inFlightByProvider[p.id] || 0) + 1;
-        try {
-          const res = await ytCaptionStayRequest(slice, p);
-          usedProviders.add(p.id);
-          strikes[p.id] = 0;
-          for (const [idx, txt] of res) {
-            if (!translated[idx] && pending.has(idx)) {
-              translated[idx] = txt;
-              pending.delete(idx);
-            }
-          }
-          for (const [idx] of slice) {
-            if (!pending.has(idx)) continue;
-            const fails = (itemFails.get(idx) || 0) + 1;
-            itemFails.set(idx, fails);
-            if (fails >= 2) pending.delete(idx);
-          }
-          persist(false);
-          statusThrottled("translating");
-        } catch (error) {
-          lastError = error && error.code ? error.code : "network_error";
-          const code = String(lastError);
-          if (/_http_(401|403|404|502)\b/.test(code) || /_api_error$/.test(code)) {
-            disabled.add(p.id);
-          } else {
-            strikes[p.id] = (strikes[p.id] || 0) + 1;
-            if (strikes[p.id] >= 3) disabled.add(p.id);
-          }
-        } finally {
-          for (const [idx] of slice) inFlight.delete(idx);
-          inFlightByProvider[p.id] = Math.max(0, (inFlightByProvider[p.id] || 1) - 1);
+      const prevQ = readConfig(YT_CAPTION_JOBS_KEY);
+      const rawJobs = Array.isArray(prevQ?.jobs) ? prevQ.jobs : [];
+      const jobs = [];
+      const seen = new Set();
+      for (const j of rawJobs) {
+        if (!j || typeof j.key !== "string" || typeof j.url !== "string" || typeof j.at !== "number") continue;
+        if (now - j.at > 1800000 || seen.has(j.key)) continue;
+        if (j.key !== key) {
+          const jEntry = entries.find((e) => e && e.key === j.key && typeof e.at === "number" && now - e.at < 86400000);
+          const jTotal = typeof j.total === "number" && j.total > 0 ? j.total : 0;
+          if (jEntry && jTotal > 0 && Array.isArray(jEntry.translations) && jEntry.translations.filter(Boolean).length >= jTotal) continue;
+          seen.add(j.key);
+          jobs.push(j);
         }
       }
-    };
-    await Promise.all(Array.from({ length: Math.min(8, Math.max(1, pending.size)) }, worker));
-    persist(true);
-    if (!alive()) return null;
-    const done = count();
-    const elapsed = Date.now() - startedAt;
-    console.log("YouTube Stay captions: done=" + done + "/" + document.texts.length + " err=" + (lastError || "none") + " ms=" + elapsed + " disabled=" + Array.from(disabled).join(","));
-    if (done === document.texts.length) {
-      status("complete");
-      return render();
-    }
-    if (done > 0) {
-      status("partial", "partial_budget");
-      ytCaptionAINotify("partial_budget", done, document.texts.length);
-      return render();
-    }
-    status("failed", lastError || "stay_failed");
-    ytCaptionAINotify(lastError || "stay_failed", 0, document.texts.length);
-    return null;
+      if (done < total) {
+        const cleanUrl = ytCaptionCleanSourceURL(url);
+        if (cleanUrl) {
+          jobs.push({ key, url: cleanUrl, at: now, total });
+          seen.add(key);
+        }
+      }
+      while (jobs.length > 8) jobs.shift();
+      $prefs.setValueForKey(JSON.stringify({ jobs }), YT_CAPTION_JOBS_KEY);
+    } catch {}
+    const stage = done === total ? "cached" : done > 0 ? "partial" : "queued";
+    ytCaptionAIStatus({ stage, code: done === total ? null : "background_pending", model: "baidu+glm", done, total });
+    if (done < total) ytCaptionAINotifyBg(done, total);
+    if (!done) return { body: null, done, total };
+    const rendered = doc.render(translated.map((v, i) => v || doc.texts[i]));
+    return { body: rendered, done, total };
   }
   function ytPreferChineseCaptions(bytes) {
     if (!bytes?.length) return bytes;
