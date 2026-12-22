@@ -2,8 +2,9 @@
  * 黑料不打烊净化（heiliao.com / hlwxx / hlcx / hlwj / 97baoliao）
  * 适配 2026-12 改版：SSP 广告层（api/ssp/config）+ PGX 广告位（html/pgx-feed.json）
  * + 底部弹窗广告（html/popup-feed.json）+ 首页广告弹窗（index/popup_gate）
+ * + 播放器前贴/后贴（pre_ads/post_ads）与暂停广告（pause_ads）
  * @Author：TG@ZenMoFiShi
- * @Version：2.0.1
+ * @Version：2.1.0
  * @Update：2026-12-22
  */
 
@@ -77,6 +78,32 @@
     body = body.replace(/<style[^>]*id=["']qxhl-adblock["'][^>]*>[\s\S]*?<\/style>/gi, '');
     body = body.replace(/<script[^>]*id=["']qxhl-adblock-js["'][^>]*>[\s\S]*?<\/script>/gi, '');
 
+    // 播放器内嵌 config='{...}'：清空前贴/后贴/暂停广告，保留线路、预览图等正常字段
+    body = body.replace(/(\sconfig\s*=\s*)(['"])([\s\S]*?)\2/gi, function (match, prefix, quote, raw) {
+      try {
+        var cfg = JSON.parse(raw);
+        if (!cfg || typeof cfg !== 'object') return match;
+        var changed = false;
+        var keys = ['pre_ads', 'post_ads', 'pause_ads'];
+        for (var i = 0; i < keys.length; i++) {
+          var k = keys[i];
+          if (Array.isArray(cfg[k]) && cfg[k].length) { cfg[k] = []; changed = true; }
+        }
+        if (cfg.ssp_ads && typeof cfg.ssp_ads === 'object') { cfg.ssp_ads = null; changed = true; }
+        return changed ? prefix + quote + JSON.stringify(cfg) + quote : match;
+      } catch (e) { return match; }
+    });
+
+    // SSP 播放器插槽（btnads_26）会让播放器走 SSP 前贴分支；SSP 已关闭时该分支不会回调，去掉此槽位回落到无广告的直接播放
+    body = body.replace(/(window\.__SSP_SLOTS__\s*=\s*\{)([^}]*)(\})/g, function (match, head, inner, tail) {
+      if (!/btnads_26/.test(inner)) return match;
+      var parts = inner.split(','), kept = [];
+      for (var i = 0; i < parts.length; i++) {
+        if (!/btnads_26/.test(parts[i]) && parts[i].replace(/\s/g, '')) kept.push(parts[i]);
+      }
+      return head + kept.join(',') + tail;
+    });
+
     var css = '<style id="qxhl-adblock">'
       // SSP 广告位（16 个信息流横幅 + 底部横幅，兜底 legacy 内容也一并隐藏）
       + '.ssp-placement,.ssp-placement--banner,[data-ssp-slot-key],'
@@ -85,7 +112,7 @@
       // PGX 广告位、广告卡片、软件推荐、悬浮轮播
       + '.pgx-slot,.pgx-card,.ad-image-box,.recommend-software-title,.recommend-software-list,.slider-banners,'
       // 底部弹窗广告与旧版残留
-      + '.bottom-ads,.bottom-banner,.addbox,.add-to-desktop-overlay,#adFloat,.adspop,.xqbj-component-adfloat,'
+      + '.bottom-ads,.bottom-banner,.ads_video,.ads_image,.addbox,.add-to-desktop-overlay,#adFloat,.adspop,.xqbj-component-adfloat,'
       + '.horizontal-banner,.article-ads-btn,.article-bottom-apps,.ads-title,'
       + 'article.no-mask,article.post-card-ads,.post-card-ads,.message-ad-item'
       + '{display:none!important;width:0!important;height:0!important;max-height:0!important;'
