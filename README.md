@@ -70,6 +70,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 美的服务 | [midea.js](midea.js) · [重写](docs/qx/midea.snippet) | 美的服务小程序每日签到，自动获取与刷新 CK |
 | 悦马星空 | [ymxk.js](ymxk.js) · [重写](docs/qx/ymxk.snippet) | 悦马星空（长安马自达）小程序签到，自动获取与刷新 CK |
 | T3 打车 | [t3.js](t3.js) · [重写](docs/qx/t3cx.snippet) | T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK，提示福气余额与可兑商品 |
+| 中国移动 | [cmcc_sign.js](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) | 中国移动 App 签到有礼每日签到并领取累计任务奖励，自动获取与刷新 CK |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -128,6 +129,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-23` 新增 [中国移动签到](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/cmcc-sign)：中国移动 App 签到有礼每日自动签到并领取累计任务奖励，自动获取与刷新 App CK（打开中国移动 App → 我的 → 签到有礼 进入签到页一次即可捕获）
 - `2026-12-22` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.1.0 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.1.0#rule/heiliao)：清空播放器内嵌 `config` 里的 `pre_ads` / `post_ads` / `pause_ads`（去掉播放前贴片倒计时与暂停广告），去掉 SSP 播放器前贴插槽 `btnads_26`，线路、预览图和弹幕设置保留。
 - `2026-12-22` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.0.1 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.0.1#rule/heiliao)：一并隐藏主屏幕底部「添加到主屏幕」横幅及其引导遮罩（`.addbox` / `.add-to-desktop-overlay`）。
 - `2026-12-22` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.0.0#rule/heiliao)：适配 heiliao.com 2026-12 改版。新版广告走 SSP 广告层（`api/ssp/config` + `ad-sdk`）与 PGX 广告池（`html/pgx-feed.json`），旧脚本只认旧版 class 因此失效。现在直接关闭 SSP 配置、清空 PGX 广告池、关闭底部弹窗 `html/popup-feed.json` 与首页广告弹窗开关，并隐藏信息流/详情页广告位、悬浮轮播与弹窗壳，同时屏蔽广告 SDK 与统计埋点。
