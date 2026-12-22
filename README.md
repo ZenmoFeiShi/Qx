@@ -128,6 +128,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-22` 更新 [PingMe](pingme.js) 与 [WeTalk](wetalk.js) 至 1.0.1 · [PingMe 重写](docs/qx/pingme.snippet) · [WeTalk 重写](docs/qx/wetalk.snippet)：修复未配置作者本机策略组时签到请求全部超时（`Attempt to connect to host timed out`）的问题，改用 QX 默认路由，服务器返回 100008 时仍自动回退直连；网络失败不再误提示更新 CK；同一账号重复捕获 CK 改为静默保存。
 - `2026-12-22` 更新 [美的服务签到](midea.js) v1.0.2 · [重写](docs/qx/midea.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.2#rule/midea)：修复把今日 signStatus=1（今天待签）误判为已签到、从不发送签到请求的问题（只有 3 表示已签到）；签到后复查积分与签到天数，通知显示本次获得的积分。
 - `2026-12-22` 新增 [T3 打车签到与福气任务](t3.js) · [重写](docs/qx/t3cx.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/t3cx)：T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK；结束后提示当前福气余额与可兑换商品（自动完成分享、浏览、关注公众号、开启推送与足迹任务）。
 - `2026-12-21` 更新 [拼多多打卡](pdddk.js) v1.2.0 · [重写](docs/qx/pdddk.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.2.0#rule/pdddk)：消费券自动点亮修复：接口补上 ETag 设备头（缺失会被判「设备限制 99」），只从消费券页捕获入口参数，打开过百亿补贴页即可自动获取；未返回点亮模块或缺少参数时会明确通知。
