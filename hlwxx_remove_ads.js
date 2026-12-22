@@ -3,7 +3,7 @@
  * 适配 2026-12 改版：SSP 广告层（api/ssp/config）+ PGX 广告位（html/pgx-feed.json）
  * + 底部弹窗广告（html/popup-feed.json）+ 首页广告弹窗（index/popup_gate）
  * @Author：TG@ZenMoFiShi
- * @Version：2.0.0
+ * @Version：2.0.1
  * @Update：2026-12-22
  */
 
@@ -85,7 +85,7 @@
       // PGX 广告位、广告卡片、软件推荐、悬浮轮播
       + '.pgx-slot,.pgx-card,.ad-image-box,.recommend-software-title,.recommend-software-list,.slider-banners,'
       // 底部弹窗广告与旧版残留
-      + '.bottom-ads,.bottom-banner,#adFloat,.adspop,.xqbj-component-adfloat,'
+      + '.bottom-ads,.bottom-banner,.addbox,.add-to-desktop-overlay,#adFloat,.adspop,.xqbj-component-adfloat,'
       + '.horizontal-banner,.article-ads-btn,.article-bottom-apps,.ads-title,'
       + 'article.no-mask,article.post-card-ads,.post-card-ads,.message-ad-item'
       + '{display:none!important;width:0!important;height:0!important;max-height:0!important;'
