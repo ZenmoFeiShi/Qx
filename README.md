@@ -82,7 +82,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 腾讯视频 | [TxvideoAD.snippet](TxvideoAD.snippet) · [Txvideoad.js](Txvideoad.js) | 去除开屏、播放前贴片、暂停广告、多余底栏入口与「我的」页广告、美化我的页面 |
 | 腾讯体育 | [txsports-ad-clean.snippet](txsports-ad-clean.snippet) · [txsports-ad-clean.js](txsports-ad-clean.js) | 去除开屏、底栏会员入口、搜索热词，优化首页与我的页 |
 | 哔哩哔哩 | [bili_view_ad_rewrite.snippet](bili_view_ad_rewrite.snippet) · [bili_view_ad.js](bili_view_ad.js) | gRPC 数据包净化：推荐、搜索、热门、关注页广告与会员推广 |
-| YouTube | [Youtube.snippet](Youtube.snippet) · [yt-auto-header.js](yt-auto-header.js) · [yt-auto-request.js](yt-auto-request.js) · [yt-auto-response.js](yt-auto-response.js) · [yt-caption-worker.js](yt-caption-worker.js) | 去广告、自动最高画质、Shorts 与首页推荐过滤、原生简体字幕与双通道翻译（百度优先 / GLM 后台补全） |
+| YouTube | [Youtube.snippet](Youtube.snippet) · [yt-auto-header.js](yt-auto-header.js) · [yt-auto-request.js](yt-auto-request.js) · [yt-auto-response.js](yt-auto-response.js) | 去广告、自动最高画质、Shorts 与首页推荐过滤、原生简体字幕与独立翻译 |
 | 瓜子影视 | [TilingSales_ad_remove.snippet](TilingSales_ad_remove.snippet) · [TilingSales_getNav.js](TilingSales_getNav.js) | 开屏、弹窗、横幅、播放前广告净化，导航与播放接口处理 |
 | 黑料不打烊 | [hlwxx_remove_ads.snippet](hlwxx_remove_ads.snippet) · [hlwxx_remove_ads.js](hlwxx_remove_ads.js) | 网页净化：SSP 广告层、信息流与详情页广告、悬浮轮播、底部与首页弹窗、添加到主屏幕横幅、播放器前后贴与暂停广告 |
 
@@ -129,8 +129,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
-- `2026-12-23` 更新 [YouTube 自动增强](Youtube.snippet) 至 v1.2.0 · [前台脚本](yt-auto-response.js) · [后台任务](yt-caption-worker.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.2.0#rule/youtube)：修复字幕翻译一直提示「翻译失败」（rewrite 改写脚本在约 8 秒被客户端/QX 截止，长片 2000+ 句来不及翻完导致请求失败重试循环）。改为前台毫秒级只读缓存直接回写合法字幕 XML（不发起 LLM 请求、绝不超时），超长与首次请求自动写入任务队列；新增后台任务 `yt-caption-worker.js`（`task_local` 每分钟运行，单次约 48 秒工作预算、55 秒前必定结束），独占写入共享缓存，百度优先、502 时本轮切 GLM 兜底，翻满推送完成通知，重选字幕轨道即秒出全文。需将任务行 `* * * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/yt-caption-worker.js?v=1.0.0, tag=YouTube字幕后台翻译, enabled=true` 加入 `[task_local]`（鲸屿一键导入会自动复制）。
-- `2026-12-23` 更新 [YouTube 自动增强](Youtube.snippet) 至 v1.1.0 · [字幕脚本](yt-auto-response.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.1.0#rule/youtube)：字幕翻译只保留内置百度优先与 GLM 兜底并移除自定义接口源；百度不可用时本次运行自动切 GLM（8 条/批、并发 8、按切片预估耗时派单），去掉长字幕 >2000 条 / >1.5MB 整片拒翻限制，按批写入缓存、重播或重选字幕可续翻补齐；脚本与订阅 URL 加 `?v=1.1.0` 破缓存。
+- `2026-12-23` 回退 [Youtube.snippet](Youtube.snippet) 与 [yt-auto-response.js](yt-auto-response.js) 至 `2026-12-16` 稳定版：撤销字幕翻译 1.1.0 / 1.2.0 改动与 `yt-caption-worker.js`，移除「YouTube字幕后台翻译」定时任务，恢复原有原生简体字幕与独立翻译行为。
 - `2026-12-23` 新增 [中国移动签到](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/cmcc-sign)：中国移动 App 签到有礼每日自动签到并领取累计任务奖励，自动获取与刷新 App CK（打开中国移动 App → 我的 → 签到有礼 进入签到页一次即可捕获）
 - `2026-12-22` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.1.0 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.1.0#rule/heiliao)：清空播放器内嵌 `config` 里的 `pre_ads` / `post_ads` / `pause_ads`（去掉播放前贴片倒计时与暂停广告），去掉 SSP 播放器前贴插槽 `btnads_26`，线路、预览图和弹幕设置保留。
 - `2026-12-22` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.0.1 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.0.1#rule/heiliao)：一并隐藏主屏幕底部「添加到主屏幕」横幅及其引导遮罩（`.addbox` / `.add-to-desktop-overlay`）。
@@ -171,13 +170,6 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet
 ```
 
 ## 常见问题
-
-**YouTube 字幕翻译为什么需要多一条定时任务？**  
-字幕响应改写受 rewrite 约 8 秒执行窗口限制，长视频无法在一次请求内翻完数千句。前台脚本只负责毫秒级读取缓存并回写字幕，后台任务 `yt-caption-worker.js` 负责在 rewrite 之外分批把整部片翻完并缓存。将下面一行加入配置的 `[task_local]` 后保存并重载配置即可（也可在 QX 任务列表右滑手动立即运行）：
-
-```text
-* * * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/yt-caption-worker.js?v=1.0.0, tag=YouTube字幕后台翻译, enabled=true
-```
 
 **规则不生效？**  
 检查 Quantumult X 的 MitM 证书、重写开关以及对应主机名是否已启用；部分 App 使用私有通道或 HTTPDNS，需要配合对应的域名拦截规则。
