@@ -1,0 +1,8 @@
+#!name = 茉莉奶白
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-25
+
+^https?:\/\/webapi\.qmai\.cn\/web\/account-center\/oauth\/(?:mini-app-login|bind-mobile) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/mlnb.js?v=1.0.0
+^https?:\/\/webapi\.qmai\.cn\/web\/.* url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/mlnb.js?v=1.0.0
+
+hostname = webapi.qmai.cn

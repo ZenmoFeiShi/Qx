@@ -73,6 +73,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 中国移动 | [cmcc_sign.js](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) | 中国移动 App 签到有礼：每日先用已保存 CK 签到，CK 失效才刷新并重试，自动领取累计任务奖励 |
 | 特来电 | [teld.js](teld.js) · [重写](docs/qx/teld.snippet) | 特来电小程序每日签到，自动获取与刷新 CK（20 分钟访问令牌自动续期）；只签已在小程序开始打卡的奖品，未开始时通知可选奖品 |
 | 一点点奶茶签到 | [alittle_sign.js](alittle_sign.js) · [重写](docs/qx/alittle.snippet) | 小程序每日签到与连签天数奖励核对、自动补签（默认开启）、订阅保持50积分领取与分享积分任务（周上限100积分），自动获取并刷新 CK |
+| 茉莉奶白 | [mlnb.js](mlnb.js) · [重写](docs/qx/mlnb.snippet) | 茉莉奶白小程序每日签到，天数阶梯奖励自动发放并核对进度，活动 ID 按月自动更新，自动获取与刷新 CK（打开小程序一次即可获取） |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -131,6 +132,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-25` 新增 [茉莉奶白](mlnb.js) v1.0.0 · [重写](docs/qx/mlnb.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/mlnb)：茉莉奶白小程序每日自动签到，天数阶梯奖励随签到由服务端自动发放并核对「今日已领」与下一档进度；活动 ID 从个人中心配置按月自动获取，跨月轮换不失效；自动捕获登录态并定时校验 CK、发现新 token 自动切换（打开茉莉奶白小程序一次即可自动获取或恢复 CK）。
 - `2026-12-24` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.2.0 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.2.0#rule/heiliao)：新增清除首页底部「常见问题」FAQ 与「官方入口」文案块，去除右下角双旦活动礼盒浮标（`.sd-float`）及配套弹窗（`/api/shuangdan/config` 返回 `on:false` 关闭活动开关），清除文章页入口推荐引用块、「完整精彩内容尽在APP / 分享给朋友」按钮条、底部「官方公告」大卡片与 APP 下载推广小段。
 - `2026-12-24` 新增 [一点点奶茶签到](alittle_sign.js) v1.0.0 · [重写](docs/qx/alittle.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/alittle)：小程序每日签到与连签天数奖励核对、自动补签（默认开启，仅消耗已有补签次数、不自动下单）、订阅保持 50 积分自动领取、分享积分任务自动完成并领奖（周上限 100 积分）；自动捕获并用 openid+unionid 自动刷新 token（无需 wx.login code，先在「1点点 alittleTea+」小程序我的/签到页打开一次完成凭证捕获）。
 - `2026-12-24` 新增 [特来电签到](teld.js) · [重写](docs/qx/teld.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/teld)：特来电小程序每日签到，自动获取并刷新登录态（20 分钟访问令牌自动续期）；只签当前已开始的打卡挑战，未开始挑战时通知可选奖品，不自动加入（先在特来电小程序「我的 → 签到」选择奖品开始打卡，并进入签到页一次完成凭证捕获）。
