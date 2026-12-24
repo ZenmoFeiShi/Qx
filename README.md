@@ -86,7 +86,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 哔哩哔哩 | [bili_view_ad_rewrite.snippet](bili_view_ad_rewrite.snippet) · [bili_view_ad.js](bili_view_ad.js) | gRPC 数据包净化：推荐、搜索、热门、关注页广告与会员推广 |
 | YouTube | [Youtube.snippet](Youtube.snippet) · [yt-auto-header.js](yt-auto-header.js) · [yt-auto-request.js](yt-auto-request.js) · [yt-auto-response.js](yt-auto-response.js) | 去广告、自动最高画质、Shorts 与首页推荐过滤、原生简体字幕与独立翻译 |
 | 瓜子影视 | [TilingSales_ad_remove.snippet](TilingSales_ad_remove.snippet) · [TilingSales_getNav.js](TilingSales_getNav.js) | 开屏、弹窗、横幅、播放前广告净化，导航与播放接口处理 |
-| 黑料不打烊 | [hlwxx_remove_ads.snippet](hlwxx_remove_ads.snippet) · [hlwxx_remove_ads.js](hlwxx_remove_ads.js) | 网页净化：SSP 广告层、信息流与详情页广告、悬浮轮播、底部与首页弹窗、添加到主屏幕横幅、播放器前后贴与暂停广告 |
+| 黑料不打烊 | [hlwxx_remove_ads.snippet](hlwxx_remove_ads.snippet) · [hlwxx_remove_ads.js](hlwxx_remove_ads.js) | 网页净化：SSP/PGX 广告、底部与首页弹窗、双旦右下角悬浮与弹窗、添加到主屏幕横幅、播放器前后贴与暂停广告、底部 FAQ 与官方入口文案、文章页官网入口推荐块 |
 
 #### 购物与生活
 
@@ -131,6 +131,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-24` 更新 [黑料不打烊净化](hlwxx_remove_ads.snippet) 至 v2.2.0 · [脚本](hlwxx_remove_ads.js) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=2.2.0#rule/heiliao)：新增清除首页底部「常见问题」FAQ 与「官方入口」文案块，去除右下角双旦活动礼盒浮标（`.sd-float`）及配套弹窗（`/api/shuangdan/config` 返回 `on:false` 关闭活动开关），清除文章页入口推荐引用块、「完整精彩内容尽在APP / 分享给朋友」按钮条、底部「官方公告」大卡片与 APP 下载推广小段。
 - `2026-12-24` 新增 [一点点奶茶签到](alittle_sign.js) v1.0.0 · [重写](docs/qx/alittle.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/alittle)：小程序每日签到与连签天数奖励核对、自动补签（默认开启，仅消耗已有补签次数、不自动下单）、订阅保持 50 积分自动领取、分享积分任务自动完成并领奖（周上限 100 积分）；自动捕获并用 openid+unionid 自动刷新 token（无需 wx.login code，先在「1点点 alittleTea+」小程序我的/签到页打开一次完成凭证捕获）。
 - `2026-12-24` 新增 [特来电签到](teld.js) · [重写](docs/qx/teld.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/teld)：特来电小程序每日签到，自动获取并刷新登录态（20 分钟访问令牌自动续期）；只签当前已开始的打卡挑战，未开始挑战时通知可选奖品，不自动加入（先在特来电小程序「我的 → 签到」选择奖品开始打卡，并进入签到页一次完成凭证捕获）。
 - `2026-12-23` 更新 [中国移动签到](cmcc_sign.js) v1.0.1 · [重写](docs/qx/cmcc-sign.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/cmcc-sign)：改为每日先用已保存的活动 CK 直接查询并签到，只有查询/签到判定 CK 失效时才刷新 CK 并重试一次，避免每天都走 appTokenLogin/autoLogin 触发风控；签到成功后会同步更新活动会话 Cookie。
