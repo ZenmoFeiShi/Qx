@@ -1,0 +1,8 @@
+#!name = 奶茶先生
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-25
+
+^https?:\/\/(?:pos|rms)\.meituan\.com\/(?:api\/v1\/crm\/|api\/v1\/rmsmina\/|diancan\/api\/) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.0
+^https?:\/\/pos\.meituan\.com\/api\/v1\/adapters\/crm\/member\/(?:login|register) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.0
+
+hostname = pos.meituan.com, rms.meituan.com
