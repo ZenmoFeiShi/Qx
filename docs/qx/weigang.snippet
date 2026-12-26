@@ -1,0 +1,9 @@
+#!name = 卫岗牛奶签到
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-26
+
+^https:\/\/uic\.youzan\.com\/passport\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
+^https:\/\/uic\.youzan\.com\/passport\/general\/auth\.json url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
+^https:\/\/h5\.youzan\.com\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
+
+hostname = uic.youzan.com, h5.youzan.com
