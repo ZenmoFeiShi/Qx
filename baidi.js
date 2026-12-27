@@ -2,16 +2,16 @@
 /*
 @Name：白帝订奶签到
 @Author：TG@ZenMoFiShi
-@Version：1.0.0
-@Desc：白帝订奶官方商城（有赞）微信小程序每日自动签到，核对连签天数与 30 天档位奖励发放状态（已领取 / 本次到账 / 发放失败 / 进度），通过 KDTWEAPPSESSIONID 自动滚动续期会话（30 天）并采纳换发的新 sid，按 appId 与 kdt_id 严格隔离店铺凭证（打开白帝订奶官方商城小程序进入首页或签到页一次即可自动获取或恢复 CK）
+@Version：1.0.1
+@Desc：白帝订奶官方商城（有赞）微信小程序每日自动签到，核对连签天数与 30 天档位奖励发放状态（已领取 / 本次到账 / 发放失败 / 进度），通过 KDTWEAPPSESSIONID 自动滚动续期会话（30 天）并采纳换发的新 sid，按 appId 与 kdt_id 严格隔离店铺凭证（覆盖店铺专属 H5 签到域；首次/更新/已存凭证确认均可见通知，同状态按冷却去重）
 [rewrite_local]
-^https:\/\/h5\.youzan\.com\/.*[?&](?:(?:kdt_id|kdtId)=19208477|(?:app_id|appId)=wxa1dd37e8fb080d9a)(?:&|$) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/baidi.js?v=1.0.0
+^https:\/\/(?:h5(?:\.m)?\.youzan\.com\/.*[?&](?:(?:kdt_id|kdtId)=19208477|(?:app_id|appId)=wxa1dd37e8fb080d9a)(?:&|$)|shop19400645(?:\.m)?\.youzan\.com\/) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/baidi.js?v=1.0.1
 
 [task_local]
-12 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/baidi.js?v=1.0.0, tag=白帝订奶签到, enabled=true
+12 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/baidi.js?v=1.0.1, tag=白帝订奶签到, enabled=true
 
 [MITM]
-hostname = h5.youzan.com
+hostname = h5.youzan.com, h5.m.youzan.com, shop19400645.m.youzan.com, shop19400645.youzan.com
 */
 
 var BD_TITLE = "白帝订奶官方商城";
@@ -51,17 +51,18 @@ function bdReadState() {
 
 function bdWriteState(st) {
     try {
+        var cur = bdReadState();
         var clean = {
-            sid: st.sid || "",
+            sid: st.sid || cur.sid || "",
             expiresAt: st.expiresAt || 0,
-            nickname: st.nickname || "",
-            checkinId: st.checkinId || "",
-            capturedAt: st.capturedAt || 0,
-            lastRefreshAt: st.lastRefreshAt || 0,
-            lastCaptureNotifyAt: st.lastCaptureNotifyAt || 0
+            nickname: st.nickname || cur.nickname || "",
+            checkinId: st.checkinId || cur.checkinId || "",
+            capturedAt: st.capturedAt || cur.capturedAt || 0,
+            lastRefreshAt: st.lastRefreshAt || cur.lastRefreshAt || 0,
+            lastCaptureNotifyAt: Math.max(st.lastCaptureNotifyAt || 0, cur.lastCaptureNotifyAt || 0)
         };
         $prefs.setValueForKey(JSON.stringify(clean), BD_STORE_KEY);
-    } catch (e) { console.log(BD_TITLE + " 写入本地存储异常"); }
+    } catch (e) { console.log(BD_TITLE + " | 写入本地存储异常: " + e); }
 }
 
 function bdHeader(headers, name) {
@@ -253,9 +254,19 @@ function bdRewardLines(before, after) {
     return lines;
 }
 
+function bdValidSid(v) {
+    var s = String(v === undefined || v === null ? "" : v).replace(/^\s+|\s+$/g, "");
+    if (s.length < 10) return "";
+    var low = s.toLowerCase();
+    if (low === "null" || low === "undefined") return "";
+    return s;
+}
+
 function bdIsOurShop(url, headers) {
     try {
         var u = String(url || "");
+        var hostMatch = u.match(/^https?:\/\/([^\/:?#]+)/i);
+        var host = hostMatch ? hostMatch[1].toLowerCase() : "";
         var q = {};
         var qs = u.split("?")[1] || "";
         qs.split("&").forEach(function (kv) {
@@ -263,26 +274,40 @@ function bdIsOurShop(url, headers) {
             var i = kv.indexOf("=");
             var k = i >= 0 ? kv.slice(0, i) : kv;
             var v = i >= 0 ? kv.slice(i + 1) : "";
-            try { q[decodeURIComponent(k)] = decodeURIComponent(v); } catch (e) { q[k] = v; }
+            var dk = k, dv = v;
+            try { dk = decodeURIComponent(k); dv = decodeURIComponent(v); } catch (e) {}
+            q[dk] = dv;
         });
         var ref = String(bdHeader(headers, "Referer") || "");
         var mRef = ref.match(/servicewechat\.com\/([^\/]+)\//i);
-        if (mRef && mRef[1] !== BD_APP_ID) return false;
-        var appQ = String(q.app_id || q.appId || "");
-        if (appQ && appQ !== BD_APP_ID && String(q.kdt_id || q.kdtId || "") !== BD_KDT_ID) return false;
-        var kdtQ = String(q.kdt_id || q.kdtId || "");
+        var refApp = mRef ? mRef[1] : "";
+        if (refApp && refApp !== BD_APP_ID) return false;
+
+        var kdtQ = String(q.kdt_id || q.kdtId || q.KDT_ID || "");
+        var appQ = String(q.app_id || q.appId || q.APP_ID || "");
         if (kdtQ && kdtQ !== BD_KDT_ID && appQ !== BD_APP_ID) return false;
-        return true;
+        if (appQ && appQ !== BD_APP_ID && kdtQ !== BD_KDT_ID) return false;
+
+        if (host.indexOf("shop19400645.") === 0) return true;
+        if (refApp === BD_APP_ID || kdtQ === BD_KDT_ID || appQ === BD_APP_ID) return true;
+
+        var ck = String(bdHeader(headers, "cookie") || "");
+        var mK = ck.match(/(?:^|;\s*)_kdt_id_=(\d+)/);
+        if (mK && mK[1] === BD_KDT_ID) return true;
+        return false;
     } catch (e) {
-        return true;
+        console.log(BD_TITLE + " | 店铺归属判断异常，已忽略本次捕获");
+        return false;
     }
 }
 
 function bdCapture() {
     try {
         var reqH = ($request && $request.headers) || {};
-        if (!bdIsOurShop($request && $request.url, reqH)) {
-            console.log(BD_TITLE + " 捕获忽略：非白帝店铺参数");
+        var url = String(($request && $request.url) || "");
+        var shortPath = url.split("?")[0].replace(/^https?:\/\/[^\/]+/i, "");
+        if (!bdIsOurShop(url, reqH)) {
+            console.log(BD_TITLE + " | 捕获忽略：非白帝店铺归属 " + shortPath);
             bdDone({});
             return;
         }
@@ -291,40 +316,67 @@ function bdCapture() {
         if (rawExtra) {
             try {
                 var ed = typeof rawExtra === "string" ? JSON.parse(rawExtra) : rawExtra;
-                if (ed && ed.sid) sid = String(ed.sid);
-            } catch (e) {}
+                if (ed && ed.sid !== undefined && ed.sid !== null) sid = bdValidSid(ed.sid);
+            } catch (e) {
+                console.log(BD_TITLE + " | Extra-Data 解析失败，回退 Cookie 读取");
+            }
         }
         if (!sid) {
             var ck = bdHeader(reqH, "cookie");
             if (ck) {
                 var m = String(ck).match(/(?:^|;\s*)KDTWEAPPSESSIONID=([^;]+)/i);
-                if (m) sid = m[1].trim();
+                if (m) sid = bdValidSid(m[1]);
             }
         }
-        if (sid && sid.length >= 10) {
-            var st = bdReadState();
-            var hadOld = !!st.sid;
-            var oldNotifyAt = st.lastCaptureNotifyAt || 0;
-            if (st.sid !== sid) {
-                st.sid = sid;
-                st.capturedAt = Date.now();
-                st.expiresAt = 0;
-                var now = Date.now();
-                if (!hadOld) {
+        if (!sid) {
+            console.log(BD_TITLE + " | 命中规则但未提取到有效 sid（" + shortPath + "），已透传");
+            bdDone({});
+            return;
+        }
+
+        var st = bdReadState();
+        var now = Date.now();
+        var hadOld = !!bdValidSid(st.sid);
+        var oldSid = st.sid || "";
+
+        if (!hadOld) {
+            st.sid = sid;
+            st.capturedAt = now;
+            st.expiresAt = 0;
+            st.lastCaptureNotifyAt = now;
+            bdWriteState(st);
+            console.log(BD_TITLE + " | 首次捕获 sid 成功（尾号 " + sid.slice(-4) + "），已保存");
+            bdNotify("✅ CK 获取成功", "已保存登录凭证\n每日定时签到会自动执行，CK 随每次运行自动续期");
+        } else if (oldSid !== sid) {
+            st.sid = sid;
+            st.capturedAt = now;
+            st.expiresAt = 0;
+            if (now - (st.lastCaptureNotifyAt || 0) > 30000) {
+                st.lastCaptureNotifyAt = now;
+                bdWriteState(st);
+                console.log(BD_TITLE + " | 捕获到新 sid（尾号 " + sid.slice(-4) + "），已替换并通知");
+                bdNotify("🔄 CK 已自动更新", "检测到新的登录凭证，已自动替换本地 CK");
+            } else {
+                bdWriteState(st);
+                console.log(BD_TITLE + " | 30 秒内连续轮换 sid，最新 sid 已静默保存");
+            }
+        } else {
+            if (now - (st.lastCaptureNotifyAt || 0) > 60000) {
+                var latest = bdReadState();
+                if (now - (latest.lastCaptureNotifyAt || 0) > 60000) {
                     st.lastCaptureNotifyAt = now;
                     bdWriteState(st);
-                    bdNotify("✅ CK 获取成功", "已保存登录凭证\n每日定时签到会自动执行，CK 随每次运行自动续期");
-                } else if (now - oldNotifyAt > 30000) {
-                    st.lastCaptureNotifyAt = now;
-                    bdWriteState(st);
-                    bdNotify("🔄 CK 已自动更新", "检测到新的登录凭证，已自动替换本地 CK");
+                    console.log(BD_TITLE + " | 确认本地 sid 一致有效，已发送已就绪确认");
+                    bdNotify("✅ CK 已就绪", "本地已保存相同登录凭证，无需重复抓取\n直接运行签到任务即可，CK 每日自动续期");
                 } else {
-                    bdWriteState(st);
+                    console.log(BD_TITLE + " | 并发确认去重，本次静默透传");
                 }
+            } else {
+                console.log(BD_TITLE + " | 相同 sid 60 秒冷却内，静默透传");
             }
         }
     } catch (e) {
-        console.log(BD_TITLE + " 捕获异常: " + e);
+        console.log(BD_TITLE + " | 捕获异常: " + e);
     }
     bdDone({});
 }
