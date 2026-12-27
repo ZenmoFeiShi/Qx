@@ -1,9 +1,9 @@
 #!name = 卫岗牛奶签到
 #!author = TG@ZenMoFiShi
-#!update = 2026-12-26
+#!update = 2026-12-27
 
-^https:\/\/uic\.youzan\.com\/passport\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
-^https:\/\/uic\.youzan\.com\/passport\/general\/auth\.json url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
-^https:\/\/h5\.youzan\.com\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
+^https:\/\/uic\.youzan\.com\/passport\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
+^https:\/\/uic\.youzan\.com\/passport\/general\/auth\.json url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
+^https:\/\/h5\.youzan\.com\/.*[?&](?:(?:kdt_id|kdtId)=93047526|(?:app_id|appId)=wx4aecbcde2d174feb)(?:&|$) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
 
 hostname = uic.youzan.com, h5.youzan.com

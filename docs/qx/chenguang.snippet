@@ -1,0 +1,9 @@
+#!name = 晨光牛奶签到
+#!author = TG@ZenMoFiShi
+#!update = 2026-12-27
+
+^https:\/\/www\.tianshangding\.net\/XcxWebService\/TsdXcx\.asmx\/(?:get_vipId|GetOpenid_v2|Get_sessionKey)(?:\?|$) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.0
+^https:\/\/www\.tianshangding\.net\/.*[?&]nzid= url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.0
+^https:\/\/vip\.tianshangding\.net\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.0
+
+hostname = www.tianshangding.net, vip.tianshangding.net

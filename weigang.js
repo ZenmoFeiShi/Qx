@@ -1,16 +1,16 @@
-//2026/12/26
+//2026/12/27
 /*
 @Name：卫岗牛奶签到
 @Author：TG@ZenMoFiShi
-@Version：1.0.0
+@Version：1.0.1
 @Desc：卫岗牛奶微信小程序每日自动签到，核对连签天数与累计签到档位奖励（已发放/发放异常/还差天数），通过 login_ticket 滚动续期会话（30 天），按 appId 与 kdt_id 严格隔离店铺凭证；自动捕获登录态（打开卫岗牛奶小程序进入「我的」或签到页一次即可获取或恢复 CK）
 [rewrite_local]
-^https:\/\/uic\.youzan\.com\/passport\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
-^https:\/\/uic\.youzan\.com\/passport\/general\/auth\.json url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
-^https:\/\/h5\.youzan\.com\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0
+^https:\/\/uic\.youzan\.com\/passport\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
+^https:\/\/uic\.youzan\.com\/passport\/general\/auth\.json url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
+^https:\/\/h5\.youzan\.com\/.*[?&](?:(?:kdt_id|kdtId)=93047526|(?:app_id|appId)=wx4aecbcde2d174feb)(?:&|$) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1
 
 [task_local]
-12 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.0, tag=卫岗牛奶, enabled=true
+12 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/weigang.js?v=1.0.1, tag=卫岗牛奶, enabled=true
 
 [MITM]
 hostname = uic.youzan.com, h5.youzan.com

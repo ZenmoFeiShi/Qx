@@ -76,6 +76,8 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 茉莉奶白 | [mlnb.js](mlnb.js) · [重写](docs/qx/mlnb.snippet) | 茉莉奶白小程序每日签到，天数阶梯奖励自动发放并核对进度，活动 ID 按月自动更新，自动获取与刷新 CK（打开小程序一次即可获取） |
 | 奶茶先生 | [ncxs.js](ncxs.js) · [重写](docs/qx/ncxs.snippet) | 奶茶先生小程序每日签到，累计天数奖励自动发放并核对下一档进度，通过 x-user 自动换取新 token 刷新短效 CK，自动获取与更新登录态（打开小程序一次即可获取） |
 | 卫岗牛奶 | [weigang.js](weigang.js) · [重写](docs/qx/weigang.snippet) | 卫岗牛奶小程序每日签到，核对连签天数与累计档位奖励发放，login_ticket 自动滚动续期，按店铺隔离凭证（打开小程序一次即可获取） |
+| 白帝订奶 | [baidi.js](baidi.js) · [重写](docs/qx/baidi.snippet) | 白帝订奶官方商城（有赞）小程序每日签到，核对连签天数与 30 天档位奖励发放状态，KDTWEAPPSESSIONID 自动滚动续期，按店铺隔离凭证（打开小程序一次即可获取） |
+| 晨光牛奶 | [chenguang.js](chenguang.js) · [重写](docs/qx/chenguang.snippet) | 晨光牛奶新鲜订（天上订）小程序每日签到，核对今日实得积分与 10/20/30 天连签奖励，测算目标商品兑换缺口与预计天数，vipId/openid 自动刷新（打开小程序签到页一次即可获取） |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -134,6 +136,9 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-27` 新增 [白帝订奶签到](baidi.js) v1.0.0 · [重写](docs/qx/baidi.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/baidi)：白帝订奶官方商城（有赞）小程序每日自动签到，核对连签天数与 30 天档位奖励发放状态（已领取 / 本次到账 / 发放失败 / 进度），`KDTWEAPPSESSIONID` 自动滚动续期并采纳换发新 sid；按 appId 与 kdt_id 严格隔离店铺凭证（打开白帝订奶官方商城小程序进入首页或签到页一次即可捕获）
+- `2026-12-27` 新增 [晨光牛奶签到](chenguang.js) v1.0.0 · [重写](docs/qx/chenguang.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/chenguang)：晨光牛奶新鲜订（天上订）小程序每日自动签到，核对今日实得积分与 10/20/30 天连签档位发放记录，按当前积分测算目标商品缺口与预计天数（不自动补签、不扣积分，可用 `$prefs` 键 `chenguang_target` 指定目标）；vipId/openid 自动重解刷新（打开晨光牛奶新鲜订小程序签到页一次即可捕获）
+- `2026-12-27` 更新 [卫岗牛奶签到](weigang.js) 至 v1.0.1 · [重写](docs/qx/weigang.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/weigang)：将 `h5.youzan.com` 捕获正则收窄为带卫岗 `kdt_id`/`app_id` 的请求，避免与白帝订奶等有赞店铺脚本同时启用时互相抢占重写规则；签到与续期逻辑不变
 - `2026-12-26` 新增 [卫岗牛奶签到](weigang.js) v1.0.0 · [重写](docs/qx/weigang.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/weigang)：卫岗牛奶微信小程序每日自动签到，核对连签天数与累计签到档位奖励（已发放 / 发放异常 / 还差天数），通过 login_ticket 自动滚动续期会话；按 appId 与 kdt_id 严格隔离店铺凭证，避免与其他有赞小程序串号（打开卫岗牛奶小程序进入「我的」或签到页一次即可捕获）
 - `2026-12-25` 新增 [奶茶先生](ncxs.js) v1.0.0 · [重写](docs/qx/ncxs.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/ncxs)：奶茶先生小程序每日自动签到，累计天数奖励（3/5/7/10/14 天）随签到由服务端自动发放并汇报下一档进度；发现 `verifyType:9` 免 wx.login code 续期通道，用长效 `x-user` 自动换取约 2 小时有效的新 token，自动恢复 `cardId` 与活动 ID；支持请求头与登录响应双通道自动捕获登录态（打开奶茶先生小程序一次即可获取或恢复 CK）
 - `2026-12-25` 新增 [茉莉奶白](mlnb.js) v1.0.0 · [重写](docs/qx/mlnb.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/mlnb)：茉莉奶白小程序每日自动签到，天数阶梯奖励随签到由服务端自动发放并核对「今日已领」与下一档进度；活动 ID 从个人中心配置按月自动获取，跨月轮换不失效；自动捕获登录态并定时校验 CK、发现新 token 自动切换（打开茉莉奶白小程序一次即可自动获取或恢复 CK）。
