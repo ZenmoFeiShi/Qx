@@ -1,14 +1,14 @@
-//2026/12/24
+//2026/12/29
 /*
 @Name：特来电签到与CK自动刷新
 @Author：TG@ZenMoFiShi
-@Version：1.0.0
-@Desc：特来电小程序每日签到，自动获取并刷新登录态；只签已在小程序开始打卡的奖品，未开始打卡时通知可选奖品（先在特来电小程序「我的 → 签到」选择一个奖品并开始打卡，再进入签到页一次完成凭证捕获）
+@Version：1.1.0
+@Desc：特来电小程序每日签到，自动获取并刷新登录态；无每日任务时自动打卡，有邀请等每日任务时列出任务并提示达成后自动完成当日打卡；只签已在小程序开始打卡的挑战，未开始时通知可选奖品
 [rewrite_local]
-^https:\/\/sgi\.teld\.(?:cn|cc)\/api\/[Ii]nvoke url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/teld.js?v=1.0.0
+^https:\/\/sgi\.teld\.(?:cn|cc)\/api\/[Ii]nvoke url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/teld.js?v=1.1.0
 
 [task_local]
-25 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/teld.js?v=1.0.0, tag=特来电签到与CK刷新, enabled=true
+25 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/teld.js?v=1.1.0, tag=特来电签到与CK刷新, enabled=true
 
 [MITM]
 hostname = sgi.teld.cn, sgi.teld.cc
@@ -44,7 +44,10 @@ function teldSave(state) {
 }
 
 function teldNotify(title, body) {
-    $notify(TELD_NAME, title, body || "");
+    const t = String(title || "");
+    const b = String(body || "");
+    console.log("[" + TELD_NAME + "] " + t + (b ? "\n" + b : ""));
+    $notify(TELD_NAME, t, b);
 }
 
 function teldLog(text) {
@@ -409,7 +412,12 @@ function teldReward(info) {
 function teldProgressText(info) {
     const days = Number(info && info.ContinuousDays) || 0;
     const target = Number(info && info.TargetDays) || 0;
-    return "连续签到 " + days + " 天" + (target > 0 ? " / 目标 " + target + " 天" : "");
+    const surplusRaw = Number(info && info.SurplusDays);
+    const surplus = isNaN(surplusRaw) ? (target > 0 ? Math.max(target - days, 0) : 0) : surplusRaw;
+    let text = "连续签到 " + days + " 天";
+    if (target > 0) text += " / 目标 " + target + " 天";
+    if (target > 0) text += " · 还差 " + (surplus > 0 ? surplus : 0) + " 天";
+    return text;
 }
 
 function teldActName(act) {
@@ -599,6 +607,30 @@ async function teldActivityList(state, clientId) {
     return json.data.filter(function (act) { return act && act.ActivityId; });
 }
 
+function teldDailyTaskGate(taskJson, info) {
+    const data = (taskJson && taskJson.data) || {};
+    const list = Array.isArray(data.DailyTasks) ? data.DailyTasks : [];
+    if (!list.length) return null;
+    const parts = list.slice(0, 5).map(function (t) {
+        const name = String((t && t.TaskName) || "任务");
+        const target = Number(t && t.TaskTarget) || 0;
+        const done = Number(t && t.TaskComplete) || 0;
+        const completed = t && (t.IsCompleted === true || t.IsCompleted === 1 || t.IsCompleted === "1");
+        return (completed ? "已完成 " : "") + name + (!completed && target > 1 ? "(" + done + "/" + target + ")" : "");
+    });
+    const types = list.map(function (t) { return Number(t && t.TaskType); });
+    let hint = "按任务要求完成后，服务端会自动完成今日打卡";
+    if (types.indexOf(2) >= 0) hint = "好友点开分享链接即可助力（无需注册或消费），助力成功自动完成今日打卡";
+    else if (types.indexOf(1) >= 0) hint = "需好友通过分享链接注册助力，完成后自动打卡";
+    const progress = teldProgressText(info);
+    const name = teldReward(info) || String(info && info.ActivityName || "");
+    let body = progress;
+    if (name) body += "\n奖品：" + name;
+    body += "\n待完成：" + parts.join("；");
+    body += "\n" + hint;
+    return { count: list.length, body: body };
+}
+
 async function teldTask() {
     const state = teldLoad();
     if (!state.telda || !state.teldb) {
@@ -660,23 +692,49 @@ async function teldTask() {
     }
     const calendar = Array.isArray(info.CheckInCalendar) ? info.CheckInCalendar : [];
     const todayRec = calendar.find(function (item) { return String(item.Date || "").slice(0, 10) === day.today; });
-    const signed = todayRec ? !!todayRec.IsSuccess : info.CompleteDailyTask === 2;
+    const signed = Number(info.CompleteDailyTask) === 2 || !!(todayRec && todayRec.IsSuccess);
     if (signed) {
         teldLog("今日已签到，" + teldProgressText(info) + (name ? "，奖品：" + name : ""));
         teldNotify("今日已签到", teldProgressText(info) + (name ? "\n奖品：" + name : ""));
         return;
     }
-    const result = await pro("ProSrv-CompleteCheckInTask", {});
-    if (String(result.state) !== "1") {
-        if (/已签到|已打卡|已完成/.test(String(result.errmsg || ""))) {
-            teldNotify("今日已签到", String(result.errmsg));
+    const taskRes = await pro("ProSrv-GetCheckInTask", { MakeUpDate: "" });
+    if (String(taskRes.state) === "1") {
+        const gate = teldDailyTaskGate(taskRes, info);
+        if (gate) {
+            teldLog("今日需先完成打卡任务（" + gate.count + "项），" + teldProgressText(info));
+            teldNotify("今日需完成打卡任务", gate.body);
             return;
         }
-        throw new Error(result.errmsg || result.errcode || "签到失败");
+    }
+    const result = await pro("ProSrv-CompleteCheckInTask", {});
+    if (String(result.state) !== "1") {
+        const rmsg = String(result.errmsg || "");
+        if (/已签到|已打卡|已完成/.test(rmsg)) {
+            teldNotify("今日已签到", rmsg);
+            return;
+        }
+        if (/请完成打卡任务|请稍后重试/.test(rmsg)) {
+            const taskRes2 = await pro("ProSrv-GetCheckInTask", { MakeUpDate: "" });
+            if (String(taskRes2.state) === "1") {
+                const gate2 = teldDailyTaskGate(taskRes2, info);
+                if (gate2) {
+                    teldLog("今日需先完成打卡任务（" + gate2.count + "项），" + teldProgressText(info));
+                    teldNotify("今日需完成打卡任务", gate2.body);
+                    return;
+                }
+            }
+        }
+        throw new Error(rmsg || result.errcode || "签到失败");
     }
     const r = result.data || {};
     if (!r.IsCheckInSuccess) throw new Error("签到未成功");
-    const progress = "连续签到 " + (r.ContinuousDays || 0) + " 天 · 累计 " + (r.TotalDays || 0) + " 天";
+    const target = Number(info.TargetDays) || 0;
+    const days = Number(r.ContinuousDays) || 0;
+    const total = Number(r.TotalDays) || 0;
+    let progress = "连续签到 " + days + " 天";
+    if (target > 0) progress += " / 目标 " + target + " 天 · 还差 " + Math.max(target - days, 0) + " 天（累计 " + total + " 天）";
+    else progress += " · 累计 " + total + " 天";
     const reward = teldReward(r) || name;
     teldLog("签到成功，" + progress + (reward ? "，奖品：" + reward : ""));
     teldNotify("签到成功", progress + (reward ? "\n奖品：" + reward : ""));

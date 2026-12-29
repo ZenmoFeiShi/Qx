@@ -71,7 +71,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 悦马星空 | [ymxk.js](ymxk.js) · [重写](docs/qx/ymxk.snippet) | 悦马星空（长安马自达）小程序签到，自动获取与刷新 CK |
 | T3 打车 | [t3.js](t3.js) · [重写](docs/qx/t3cx.snippet) | T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK，提示福气余额与可兑商品 |
 | 中国移动 | [cmcc_sign.js](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) | 中国移动 App 签到有礼：每日先用已保存 CK 签到，CK 失效才刷新并重试，自动领取累计任务奖励 |
-| 特来电 | [teld.js](teld.js) · [重写](docs/qx/teld.snippet) | 特来电小程序每日签到，自动获取与刷新 CK（20 分钟访问令牌自动续期）；只签已在小程序开始打卡的奖品，未开始时通知可选奖品 |
+| 特来电 | [teld.js](teld.js) · [重写](docs/qx/teld.snippet) | 特来电小程序每日签到，自动获取与刷新 CK（20 分钟访问令牌自动续期）；无每日任务自动打卡，有邀请等任务时明确提示并说明达成后自动打卡；只签已开始的奖品，未开始时通知可选奖品 |
 | 一点点奶茶签到 | [alittle_sign.js](alittle_sign.js) · [重写](docs/qx/alittle.snippet) | 小程序每日签到与连签天数奖励核对、自动补签（默认开启）、订阅保持50积分领取与分享积分任务（周上限100积分），自动获取并刷新 CK |
 | 茉莉奶白 | [mlnb.js](mlnb.js) · [重写](docs/qx/mlnb.snippet) | 茉莉奶白小程序每日签到，天数阶梯奖励自动发放并核对进度，活动 ID 按月自动更新，自动获取与刷新 CK（打开小程序一次即可获取） |
 | 奶茶先生 | [ncxs.js](ncxs.js) · [重写](docs/qx/ncxs.snippet) | 奶茶先生小程序每日签到，累计天数奖励自动发放并核对下一档进度，通过 x-user 自动换取新 token 刷新短效 CK，自动获取与更新登录态（打开小程序一次即可获取） |
@@ -136,6 +136,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-29` 更新 [特来电签到](teld.js) 至 v1.1.0 · [重写](docs/qx/teld.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.1.0#rule/teld)：适配「邀请好友助力」等每日任务门禁——签到前先查询 GetCheckInTask，有每日任务时列出任务内容并提示「好友助力/任务达成后服务端自动完成当日打卡」，不再盲调 CompleteCheckInTask 误报签到失败；无每日任务时照常自动打卡，已签状态同时核对 CompleteDailyTask 与日历记录，任务查询后接口仍返回任务门禁时也会复查并转为明确提示。
 - `2026-12-27` 更新 [白帝订奶签到](baidi.js) 至 v1.0.1 · [重写](docs/qx/baidi.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/baidi)：修复部分用户获取 CK 不弹窗或签到页抓不到的问题——纳入店铺专属 H5 域（`shop19400645.m.youzan.com` 等）正则与 MitM，兼容 `Extra-Data.sid` 为 `null` 时回退 Cookie 提取；首次获取、更新及本地已有相同凭证（60 秒冷却）均弹确认通知，补充并发写存储合并保护；签到与续期主体不变
 - `2026-12-27` 更新 [晨光牛奶签到](chenguang.js) 至 v1.0.1 · [重写](docs/qx/chenguang.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/chenguang)：修复抓到 `openid` 但未拿 `vipId` 时不弹窗、以及同账号去重条件导致后续永久不再提醒的问题——`openid` 或 `vipId` 任一捕获均即时通知确认，放宽请求规则提前捕获 URL 中的 `openid`/`vipId`，兼容 `data.openid` 响应结构，隔离非晨光 `comid`/`nzid` 并加并发写合并保护；签到与刷新主体不变
 - `2026-12-27` 新增 [白帝订奶签到](baidi.js) v1.0.0 · [重写](docs/qx/baidi.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/baidi)：白帝订奶官方商城（有赞）小程序每日自动签到，核对连签天数与 30 天档位奖励发放状态（已领取 / 本次到账 / 发放失败 / 进度），`KDTWEAPPSESSIONID` 自动滚动续期并采纳换发新 sid；按 appId 与 kdt_id 严格隔离店铺凭证（打开白帝订奶官方商城小程序进入首页或签到页一次即可捕获）
