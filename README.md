@@ -126,7 +126,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 虎扑 | [HP.snippet](HP.snippet) | 图库、红点、热搜标签与排行榜净化 |
 | Soul | [Soul.snippet](Soul.snippet) | 广告、开屏与聊天菜单、礼物列表净化 |
 | 酷安 | [KuAn.snippet](KuAn.snippet) | 首页、搜索、话题、我的页卡片净化与资料展示增强 |
-| X 网页版 | [XClean.snippet](XClean.snippet) · [XClean.js](XClean.js) | 去广告、复读水评、引流与高仿账号过滤；外文帖自动翻译（优先官方翻译按钮，无按钮时调用 Grok 翻译显示在原文下方） |
+| X 网页版 | [XClean.snippet](XClean.snippet) · [XClean.js](XClean.js) | 去广告（含首页推荐与评论区）、复读水评、引流与高仿账号过滤；外文帖自动翻译（优先官方翻译按钮，无按钮时调用 Grok 翻译显示在原文下方） |
 
 ### 会员与功能解锁
 
@@ -143,6 +143,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-30` 更新 [XClean.snippet](XClean.snippet) 与 [XClean.js](XClean.js) 至 1.3.1 · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.3.1#rule/xclean)：修复 X 网页版首页推荐和评论区再次出现广告的问题，兼容 `api.x.com/graphql` 和原来的 `x.com/i/api/graphql`。请更新 XClean 重写资源，单独更新 JS 不会匹配新域名。
 - `2026-12-29` 新增 [活力伊利签到](hlyl.js) v1.0.0 · [重写](docs/qx/hlyl.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/hlyl)：按北京时间核对每日签到记录，已签则跳过，签到后分别显示日签与连签奖励。登录失效时每天提醒一次，请重新打开「伊利之家」小程序。
 - `2026-12-29` 更新 [一点点奶茶签到](alittle_sign.js) 至 v1.0.1 · [重写](docs/qx/alittle.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/alittle)：修复自动完善资料、补签、分享开关及分享上限传参。示例：`#autoProfile=false&autoResign=false&shareTask=false`。
 - `2026-12-29` 更新 [奶茶先生](ncxs.js) 至 v1.0.1 · [重写](docs/qx/ncxs.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/ncxs)：修复指定策略、强制刷新、活动编号与提醒参数。示例：`#force=1`（每次运行都请求刷新，日常可不填）。
