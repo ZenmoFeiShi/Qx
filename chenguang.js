@@ -1,16 +1,17 @@
-//2026/12/27
+//2026/12/29
 /*
 @Name：晨光牛奶签到
 @Author：TG@ZenMoFiShi
-@Version：1.0.1
+@Version：1.0.2
 @Desc：晨光牛奶新鲜订（天上订小程序）每日自动签到，核对今日实得积分、连签天数与 10/20/30 天档位奖励发放记录，按日签与连签档位测算目标商品兑换缺口与预计天数（不自动补签、不扣积分）；vipId/openid 自动重解刷新并长期有效，自动捕获登录态（openid 或 vipId 任一捕获均即时通知确认，去重冷却不再锁死）
+@Params：任务 URL 的 ?v=1.0.2 后可追加参数。示例：#target=保鲜盒；未指定时仍可读取本地 chenguang_target。
 [rewrite_local]
-^https:\/\/www\.tianshangding\.net\/XcxWebService\/TsdXcx\.asmx\/(?:get_vipId|GetOpenid_v2|Get_sessionKey)(?:\?|$) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.1
-^https:\/\/www\.tianshangding\.net\/.*[?&](?:nzid|openid|vipId)= url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.1
-^https:\/\/vip\.tianshangding\.net\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.1
+^https:\/\/www\.tianshangding\.net\/XcxWebService\/TsdXcx\.asmx\/(?:get_vipId|GetOpenid_v2|Get_sessionKey)(?:\?|$) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.2
+^https:\/\/www\.tianshangding\.net\/.*[?&](?:nzid|openid|vipId)= url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.2
+^https:\/\/vip\.tianshangding\.net\/api\/ url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.2
 
 [task_local]
-16 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.1, tag=晨光牛奶新鲜订, enabled=true
+16 8 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/chenguang.js?v=1.0.2, tag=晨光牛奶新鲜订, enabled=true
 
 [MITM]
 hostname = www.tianshangding.net, vip.tianshangding.net
@@ -443,18 +444,9 @@ function cgFindTodayRec(list, ymd) {
 function cgParseTargetArg() {
     var kw = "";
     try {
-        if (typeof $argument === "string" && $argument) {
-            if ($argument.indexOf("=") >= 0) {
-                var parts = $argument.split("&");
-                for (var i = 0; i < parts.length; i++) {
-                    var kv = parts[i].split("=");
-                    if (kv[0].replace(/^\s+|\s+$/g, "") === "target" && kv[1]) {
-                        try { kw = decodeURIComponent(kv.slice(1).join("=")); } catch (e) { kw = kv.slice(1).join("="); }
-                    }
-                }
-            } else {
-                kw = $argument;
-            }
+        var vars = typeof $environment !== "undefined" && $environment && $environment.variables || {};
+        if (Object.prototype.hasOwnProperty.call(vars, "target") && typeof vars.target === "string") {
+            kw = vars.target.trim();
         }
         if (!kw) {
             var saved = $prefs.valueForKey("chenguang_target");

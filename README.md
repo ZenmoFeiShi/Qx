@@ -44,6 +44,12 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 > 部分脚本依赖抓取登录态，首次使用请先完成一次手动访问；App 升级后接口可能变化，失效时以最新抓包结果为准。
 
+**一点点、奶茶先生、晨光牛奶的可选参数**：加在 `[task_local]` 的远程 JS 地址末尾、逗号前，不是重写订阅地址。版本用 `?v=`，脚本参数用 `#` 开头，多个参数用 `&` 连接。不填沿用原默认值。按本地文件名引用时，QX 的 `$environment.variables` 为空。
+
+- 一点点：`alittle_sign.js?v=1.0.1#autoProfile=false&autoResign=false&shareTask=false` 关闭自动完善资料、补签和分享。三个开关默认开启；`shareCap` 默认 100。
+- 奶茶先生：`ncxs.js?v=1.0.1#force=1` 强制刷新，`policy` 可指定已有策略；`campaignId` 可指定活动编号，`manual=1` 可强制提醒登录失效。
+- 晨光牛奶：`chenguang.js?v=1.0.2#target=保鲜盒` 按商品名或 spid 测算。未提供有效关键词时依次使用 `$prefs` 中的 `chenguang_target` 和默认目标。
+
 ## 脚本目录
 
 ### 签到与自动化
@@ -72,12 +78,12 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | T3 打车 | [t3.js](t3.js) · [重写](docs/qx/t3cx.snippet) | T3 打车小程序每日签到、领取与完成任务、领奖，自动获取与刷新 CK，提示福气余额与可兑商品 |
 | 中国移动 | [cmcc_sign.js](cmcc_sign.js) · [重写](docs/qx/cmcc-sign.snippet) | 中国移动 App 签到有礼：每日先用已保存 CK 签到，CK 失效才刷新并重试，自动领取累计任务奖励 |
 | 特来电 | [teld.js](teld.js) · [重写](docs/qx/teld.snippet) | 特来电小程序每日签到，自动获取与刷新 CK；漏签优先用免费补签卡补回，邀请任务先试补签卡（当天不可预补且有免费卡时次日自动补），视频与评论任务自动完成；免费卡耗尽或需开会员/买券/充电等其他任务时明确通知手动处理 |
-| 一点点奶茶签到 | [alittle_sign.js](alittle_sign.js) · [重写](docs/qx/alittle.snippet) | 小程序每日签到与连签天数奖励核对、自动补签（默认开启）、订阅保持50积分领取与分享积分任务（周上限100积分），自动获取并刷新 CK |
+| 一点点奶茶签到 | [alittle_sign.js](alittle_sign.js) · [重写](docs/qx/alittle.snippet) | 小程序每日签到与连签天数奖励核对、自动补签（默认开启）、订阅保持50积分领取与分享积分任务（周上限100积分），自动获取并刷新 CK；支持关闭自动完善资料、补签和分享，`shareCap` 可设周上限 |
 | 茉莉奶白 | [mlnb.js](mlnb.js) · [重写](docs/qx/mlnb.snippet) | 茉莉奶白小程序每日签到，天数阶梯奖励自动发放并核对进度，活动 ID 按月自动更新，自动获取与刷新 CK（打开小程序一次即可获取） |
-| 奶茶先生 | [ncxs.js](ncxs.js) · [重写](docs/qx/ncxs.snippet) | 奶茶先生小程序每日签到，累计天数奖励自动发放并核对下一档进度，通过 x-user 自动换取新 token 刷新短效 CK，自动获取与更新登录态（打开小程序一次即可获取） |
+| 奶茶先生 | [ncxs.js](ncxs.js) · [重写](docs/qx/ncxs.snippet) | 奶茶先生小程序每日签到，累计天数奖励自动发放并核对下一档进度，通过 x-user 自动换取新 token 刷新短效 CK，自动获取与更新登录态（打开小程序一次即可获取）；可用 `policy` 指定策略，`force=1` 强制刷新 |
 | 卫岗牛奶 | [weigang.js](weigang.js) · [重写](docs/qx/weigang.snippet) | 卫岗牛奶小程序每日签到，核对连签天数与累计档位奖励发放，login_ticket 自动滚动续期，按店铺隔离凭证（打开小程序一次即可获取） |
 | 白帝订奶 | [baidi.js](baidi.js) · [重写](docs/qx/baidi.snippet) | 白帝订奶官方商城（有赞）小程序每日签到，核对连签天数与 30 天档位奖励发放状态，KDTWEAPPSESSIONID 自动滚动续期，按店铺隔离凭证；覆盖店铺专属 H5 签到域，首次/更新/已存凭证确认均有通知（打开小程序一次即可获取） |
-| 晨光牛奶 | [chenguang.js](chenguang.js) · [重写](docs/qx/chenguang.snippet) | 晨光牛奶新鲜订（天上订）小程序每日签到，核对今日实得积分与 10/20/30 天连签奖励，测算目标商品兑换缺口与预计天数，vipId/openid 自动刷新；openid 或 vipId 任一捕获均即时通知确认（打开小程序签到页一次即可获取） |
+| 晨光牛奶 | [chenguang.js](chenguang.js) · [重写](docs/qx/chenguang.snippet) | 晨光牛奶新鲜订（天上订）小程序每日签到，核对今日实得积分与 10/20/30 天连签奖励，测算目标商品兑换缺口与预计天数，vipId/openid 自动刷新；openid 或 vipId 任一捕获均即时通知确认（打开小程序签到页一次即可获取）；可用 `target` 指定测算目标 |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -136,6 +142,9 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2026-12-29` 更新 [一点点奶茶签到](alittle_sign.js) 至 v1.0.1 · [重写](docs/qx/alittle.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/alittle)：修复自动完善资料、补签、分享开关及分享上限传参。示例：`#autoProfile=false&autoResign=false&shareTask=false`。
+- `2026-12-29` 更新 [奶茶先生](ncxs.js) 至 v1.0.1 · [重写](docs/qx/ncxs.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/ncxs)：修复指定策略、强制刷新、活动编号与提醒参数。示例：`#force=1`（每次运行都请求刷新，日常可不填）。
+- `2026-12-29` 更新 [晨光牛奶签到](chenguang.js) 至 v1.0.2 · [重写](docs/qx/chenguang.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.2#rule/chenguang)：修复兑换目标传参。示例：`#target=保鲜盒`；未指定时仍可读取本地 chenguang_target。
 - `2026-12-29` 更新 [特来电签到](teld.js) 至 v1.2.0 · [重写](docs/qx/teld.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.2.0#rule/teld)：按任务类型自动分流——漏签日优先自动用免费补签卡（`MakeUpType=1`）补回并接着打今日卡；邀请类任务先试免费补卡，因「当天无漏签日不能预补」导致当日不可补时，有免费补签卡则跳过今日邀请并在次日自动补卡（免费卡为 0 时立即通知手动助力，不盲目漏签）；视频广告任务（`TaskType=6`）按前端流程缓存任务类型并模拟观看后自动上报；评论任务（`TaskType=5`）自动筛选近 7 天可评价的已完成充电订单、查重后按 5 分标签发表评价并核对进度（无近 7 天可评订单时明确说明）；开会员/买券包/充电订单等其他脚本做不了的任务，以及自动处理后仍未完成的任务，均通知具体任务清单回报手动处理。视频与评论任务分支已按官方前端参数逐项对齐并通过只读接口实测，待真实对应任务日自动触发验证。
 - `2026-12-29` 更新 [特来电签到](teld.js) 至 v1.1.0 · [重写](docs/qx/teld.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.1.0#rule/teld)：适配「邀请好友助力」等每日任务门禁——签到前先查询 GetCheckInTask，有每日任务时列出任务内容并提示「好友助力/任务达成后服务端自动完成当日打卡」，不再盲调 CompleteCheckInTask 误报签到失败；无每日任务时照常自动打卡，已签状态同时核对 CompleteDailyTask 与日历记录，任务查询后接口仍返回任务门禁时也会复查并转为明确提示。
 - `2026-12-27` 更新 [白帝订奶签到](baidi.js) 至 v1.0.1 · [重写](docs/qx/baidi.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/baidi)：修复部分用户获取 CK 不弹窗或签到页抓不到的问题——纳入店铺专属 H5 域（`shop19400645.m.youzan.com` 等）正则与 MitM，兼容 `Extra-Data.sid` 为 `null` 时回退 Cookie 提取；首次获取、更新及本地已有相同凭证（60 秒冷却）均弹确认通知，补充并发写存储合并保护；签到与续期主体不变

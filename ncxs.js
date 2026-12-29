@@ -1,15 +1,16 @@
-//2026/12/25
+//2026/12/29
 /*
 @Name：奶茶先生
 @Author：TG@ZenMoFiShi
-@Version：1.0.0
+@Version：1.0.1
 @Desc：奶茶先生小程序每日自动签到，累计天数奖励随签到由服务端自动发放并核对下一档进度；通过 x-user 自动换取新 token 刷新短效 CK（约2小时有效 JWT 免 wx.login code 自动续期）；自动捕获登录凭证、自动恢复 cardId 与按月轮换的活动 ID（打开奶茶先生小程序一次即可获取或恢复登录态）
+@Params：任务 URL 的 ?v=1.0.1 后可追加参数。示例：#force=1（每次运行都请求刷新，日常可不填）。
 [rewrite_local]
-^https?:\/\/(?:pos|rms)\.meituan\.com\/(?:api\/v1\/crm\/|api\/v1\/rmsmina\/|diancan\/api\/) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.0
-^https?:\/\/pos\.meituan\.com\/api\/v1\/adapters\/crm\/member\/(?:login|register) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.0
+^https?:\/\/(?:pos|rms)\.meituan\.com\/(?:api\/v1\/crm\/|api\/v1\/rmsmina\/|diancan\/api\/) url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.1
+^https?:\/\/pos\.meituan\.com\/api\/v1\/adapters\/crm\/member\/(?:login|register) url script-response-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.1
 
 [task_local]
-35 7 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.0, tag=奶茶先生, enabled=true
+35 7 * * * https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/ncxs.js?v=1.0.1, tag=奶茶先生, enabled=true
 
 [MITM]
 hostname = pos.meituan.com, rms.meituan.com
@@ -403,19 +404,15 @@ function ncxsFinish() {
 }
 
 function ncxsRunTask() {
-  var policy = "";
-  var args = {};
-  try {
-    if (typeof $argument === "string" && $argument) {
-      var pairs = $argument.split("&");
-      for (var i = 0; i < pairs.length; i++) {
-        var p = pairs[i].split("=");
-        if (p.length >= 2) args[decodeURIComponent(p[0])] = decodeURIComponent(p.slice(1).join("="));
-      }
+  var vars = typeof $environment !== "undefined" && $environment && $environment.variables || {};
+  var args = Object.create(null);
+  ["policy", "force", "manual", "campaignId"].forEach(function (k) {
+    if (Object.prototype.hasOwnProperty.call(vars, k) && typeof vars[k] === "string") {
+      args[k] = vars[k].trim();
     }
-  } catch (e) {}
-  if (args.policy) policy = args.policy;
-  var forceRefresh = args.force === "1" || args.force === "true";
+  });
+  var policy = args.policy || "";
+  var forceRefresh = /^(1|true)$/i.test(args.force || "");
   var state = ncxsReadState();
   var defH = ncxsDefHeaders(), hk;
   for (hk in defH) {
