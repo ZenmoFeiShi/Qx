@@ -1,0 +1,8 @@
+#!name = 无忧行签到与每日任务
+#!author = TG@ZenMoFiShi
+#!update = 2027-01-01
+
+^https:\/\/app3\.jegotrip\.com\.cn\/api\/userCenter\/v3\/signIn(\?.*)?$ url script-request-body https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wuyouxing.js?v=1.0.0
+^https:\/\/app3?\.jegotrip\.com\.cn\/.* url script-request-header https://raw.githubusercontent.com/ZenmoFeiShi/Qx/refs/heads/main/wuyouxing.js?v=1.0.0
+
+hostname = app.jegotrip.com.cn, app3.jegotrip.com.cn

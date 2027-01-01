@@ -85,6 +85,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 | 白帝订奶 | [baidi.js](baidi.js) · [重写](docs/qx/baidi.snippet) | 白帝订奶官方商城（有赞）小程序每日签到，核对连签天数与 30 天档位奖励发放状态，KDTWEAPPSESSIONID 自动滚动续期，按店铺隔离凭证；覆盖店铺专属 H5 签到域，首次/更新/已存凭证确认均有通知（打开小程序一次即可获取） |
 | 晨光牛奶 | [chenguang.js](chenguang.js) · [重写](docs/qx/chenguang.snippet) | 晨光牛奶新鲜订（天上订）小程序每日签到，核对今日实得积分与 10/20/30 天连签奖励，测算目标商品兑换缺口与预计天数，vipId/openid 自动刷新；openid 或 vipId 任一捕获均即时通知确认（打开小程序签到页一次即可获取）；可用 `target` 指定测算目标 |
 | 活力伊利 | [hlyl.js](hlyl.js) · [重写](docs/qx/hlyl.snippet) | 微信「伊利之家」小程序每日 08:23 自动签到，复查今日记录，显示日签与连签奖励、本月签到天数、积分和成长值。首次使用或登录失效时，打开小程序进入首页即可更新本机登录态 |
+| 无忧行 | [wuyouxing.js](wuyouxing.js) · [重写](docs/qx/wuyouxing.snippet) | 无忧行 App 每日签到、浏览/点赞/评论任务与待领奖励领取，自动获取 CK、密码登录凭据自动重登与 autoLogin 保活（开启重写和 MitM 后打开 App「我的」或任务中心一次即可捕获） |
 | B 站星榜 | [TaskHotBiliVideo.js](TaskHotBiliVideo.js) | 定时获取 B 站星榜全网热播 |
 
 ### 去广告与页面净化
@@ -143,6 +144,7 @@ https://raw.githubusercontent.com/ZenmoFeiShi/Qx/main/TxvideoAD.snippet, tag=腾
 
 ## 近期更新
 
+- `2027-01-01` 新增 [无忧行签到与每日任务](wuyouxing.js) v1.0.0 · [重写](docs/qx/wuyouxing.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/wuyouxing)：无忧行 App 每日签到、浏览/点赞/评论任务与待领气泡奖励领取，自动获取 CK，支持密码登录凭据自动重登与 autoLogin 保活。默认每天 07:37 运行，首次开启重写和 MitM 后打开无忧行 App「我的」或任务中心一次即可捕获登录态。
 - `2026-12-30` 更新 [XClean.snippet](XClean.snippet) 与 [XClean.js](XClean.js) 至 1.3.1 · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.3.1#rule/xclean)：修复 X 网页版首页推荐和评论区再次出现广告的问题，兼容 `api.x.com/graphql` 和原来的 `x.com/i/api/graphql`。请更新 XClean 重写资源，单独更新 JS 不会匹配新域名。
 - `2026-12-29` 新增 [活力伊利签到](hlyl.js) v1.0.0 · [重写](docs/qx/hlyl.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.0#rule/hlyl)：按北京时间核对每日签到记录，已签则跳过，签到后分别显示日签与连签奖励。登录失效时每天提醒一次，请重新打开「伊利之家」小程序。
 - `2026-12-29` 更新 [一点点奶茶签到](alittle_sign.js) 至 v1.0.1 · [重写](docs/qx/alittle.snippet) · [鲸屿导入](https://zenmofeishi.github.io/Qx/?v=1.0.1#rule/alittle)：修复自动完善资料、补签、分享开关及分享上限传参。示例：`#autoProfile=false&autoResign=false&shareTask=false`。
